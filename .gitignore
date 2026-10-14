@@ -1,0 +1,10 @@
+# 로컬 환경 및 임시 파일
+.DS_Store
+Thumbs.db
+Desktop.ini
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+~$*

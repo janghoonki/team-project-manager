@@ -1,2 +1,120 @@
-# team-project-manager
-대학생 팀프로젝트 관리 웹
+# 팀플 관리 웹
+
+HTML · CSS · JavaScript로 만드는 4인 팀 프로젝트입니다. 현재 단계는 **공통 저장 함수와 할 일 등록 기능 구현**입니다.
+
+## 먼저 읽을 문서
+1. [역할과 파일 담당](docs/roles.md)
+2. [데이터 규칙 v1](docs/data-rules.md)
+3. [공통 저장 함수 사용법](docs/storage-api.md)
+4. [데이터 예시](data/example-state.json)
+
+## 현재 준비된 것
+- 공통 메뉴와 각 담당자의 작업 영역을 갖춘 HTML 6개
+- 공통 CSS, 페이지별 CSS·JavaScript 파일
+- 검증·조회·등록·부분 수정·삭제를 처리하는 공통 저장 함수
+- 할 일 등록 폼과 저장된 목록 표시
+- 최초 실행 시 팀원 4명으로 시작하는 초기 데이터 모듈
+- 데이터 규칙과 이를 따르는 JSON 예시
+
+tasks.html에서 제목·상세 내용·담당자·마감일·우선순위를 입력해 등록할 수 있습니다.
+새 할 일은 예정 상태로 저장되며 새로고침 후에도 유지됩니다.
+할 일의 수정·삭제·상태 변경 UI와 다른 담당자의 화면 기능은 아직 구현하지 않았습니다.
+공통 함수는 모든 데이터 종류의 CRUD를 제공하지만, 완성된 입력 화면은 할 일 등록뿐입니다.
+JavaScript 파일을 연결한 것만으로 과제의 JavaScript 구현 요건을 충족하는 것은 아닙니다.
+각 담당자가 자기 페이지의 실제 인터랙션을 구현해야 합니다.
+
+## 실행
+VS Code에서 이 폴더를 열고, Live Server 확장을 통해 tasks.html을 실행합니다.
+HTML 파일을 더블클릭하는 대신 로컬 웹서버를 사용합니다.
+한 컴퓨터에서 실행 주소를 통일하세요. localhost와 127.0.0.1, 다른 포트는 서로 다른 저장 공간을 사용할 수 있습니다.
+
+Python이 설치되어 있다면 이 폴더에서 다음 명령으로도 확인할 수 있습니다.
+
+```sh
+python -m http.server 5500 --bind 127.0.0.1
+```
+
+브라우저 주소: http://127.0.0.1:5500/tasks.html
+이 서버는 개발 파일을 제공하는 용도이며, 앱의 백엔드나 데이터베이스가 아닙니다.
+
+## 폴더 안내
+```text
+team-project-manager/
+  index.html                 A · 대시보드
+  members.html               A · 팀원 관리
+  tasks.html                 B · 할 일 관리
+  calendar.html              C · 캘린더
+  minutes.html               D · 회의록
+  resources.html             D · 자료실
+  assets/
+    css/common.css           공통 스타일
+    css/{페이지명}.css       담당 페이지 스타일
+    js/store.js              공통 저장 기능 — 구현 완료
+    js/sample-data.js        초기 팀원·빈 목록 제공 — 구현 완료
+    js/{페이지명}.js         담당 페이지 인터랙션 — tasks.js 등록·조회 구현
+  data/example-state.json    규칙 설명용 데이터, 현재 자동 로드하지 않음
+  docs/roles.md              역할·수정 담당
+  docs/data-rules.md         필드·검증·연결·저장 규칙
+  docs/storage-api.md        공통 함수 사용법
+  tests/store.test.cjs       저장 함수 자동 검증
+  tests/browser.test.cjs     독립 브라우저 검증 (Playwright 필요)
+  .gitignore
+  README.md
+```
+
+## 개발 순서
+1. 공통 폴더와 데이터 규칙 준비 — 완료
+2. store.js 저장 함수 구현 — 완료, C와 팀 검토 예정
+3. 작동하는 할 일 등록 구현 — 완료
+4. GitHub에 공통 기준 공유 — 초기 코드 업로드
+5. A·C·D가 담당 페이지 구현, 작은 기능부터 통합
+
+## GitHub에서 시작하기
+저장소: https://github.com/janghoonki/team-project-manager
+
+처음 받는 팀원은 아래 명령으로 저장소를 복제합니다. 이미 복제했다면 기존 폴더에서 git pull --ff-only로 최신 코드를 받습니다.
+작업 중인 변경이 있다면 먼저 커밋하거나 보관하고 pull하세요.
+
+```sh
+git clone https://github.com/janghoonki/team-project-manager.git
+cd team-project-manager
+```
+
+이 저장소의 루트에 HTML과 assets가 있습니다. VS Code로 이 폴더를 열고 tasks.html을 Live Server로 실행하세요.
+첫 화면 index.html은 A가 구현할 대시보드 틀이며, 현재 등록 기능을 확인하려면 tasks.html로 이동해야 합니다.
+
+| 담당 | 이름 | 주 담당 화면 |
+|---|---|---|
+| A | 이해담 (Daldami) | 대시보드·팀원 관리 |
+| B · 팀장 | 장훈기 (janghoonki) | 할 일 관리·공통 저장 |
+| C | 이지원 (ljw074178) | 캘린더 |
+| D | 임유정 (luj1123) | 회의록·자료실 |
+
+담당 파일은 docs/roles.md, 데이터 입력 규칙은 docs/data-rules.md, 함수 호출법은 docs/storage-api.md를 읽습니다.
+GitHub는 코드를 공유합니다. 각자의 브라우저에 입력한 할 일은 기기 간 자동 공유되지 않습니다.
+
+담당 페이지 개발은 작업 브랜치에서 시작하세요. 예를 들어:
+```sh
+git switch -c feature/dashboard
+```
+브랜치 이름 예시: A feature/dashboard, B feature/tasks, C feature/calendar, D feature/minutes-resources.
+변경을 커밋·푸시한 뒤 main을 대상으로 PR을 만들고 다른 팀원이 확인한 다음 합칩니다.
+store.js와 공통 데이터 규칙을 바꿀 때는 영향을 받는 담당자와 먼저 맞추세요.
+
+## 저장 함수 검증
+Node.js가 설치되어 있다면 다음 명령을 실행합니다.
+```sh
+node --test tests/store.test.cjs
+```
+브라우저 자동 검증은 별도로 Playwright 패키지와 Chrome이 있는 환경에서 node tests/browser.test.cjs로 실행할 수 있습니다.
+기본 화면 실행과 저장 함수 검사에는 npm 패키지 설치가 필요하지 않습니다.
+
+## 범위와 근거
+- 수행 가이드: 각 페이지 HTML·CSS·JavaScript 사용, 4명 각각 최소 1페이지 구현, Bootstrap 등 활용 가능.
+- 사용자와 합의한 범위: 프론트엔드 전용, 외부 AI API·백엔드·DB 없이 localStorage 이용.
+- 초안의 Flask·로그인·파일 업로드는 미래 확장 아이디어이며 이번 구현 범위가 아닙니다.
+- 아래 역할 및 데이터 구조는 대화에서 정한 협업 기준입니다. 수행 가이드가 지정한 데이터 구조가 아닙니다.
+- 한 브라우저에서 한 프로젝트를 관리합니다. 다중 프로젝트·기기 간 동기화·실제 계정 권한은 구현 범위가 아닙니다.
+- 웹 회의록 기능은 과제에서 요구하는 지정 HWP 회의록 제출을 대체하지 않습니다.
+
+현재 외부 템플릿·CDN 의존성은 없습니다. Bootstrap을 선택하면 네 사람에게 동일한 버전·템플릿을 적용합니다.

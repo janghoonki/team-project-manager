@@ -1,0 +1,104 @@
+# 공통 저장 함수 사용법
+
+구현 파일: assets/js/store.js. 브라우저 전역 객체 이름은 TeamStore입니다.
+localStorage를 직접 읽거나 쓰지 말고 아래 함수를 사용하세요.
+
+## 페이지 연결 순서
+```html
+<script src="assets/js/sample-data.js" defer></script>
+<script src="assets/js/store.js" defer></script>
+<script src="assets/js/담당페이지.js" defer></script>
+```
+
+현재 HTML 6개에 앞의 공통 파일을 연결했습니다. 함수를 호출할 때만 저장소를 읽습니다.
+최초 조회 시 저장 키가 없으면 팀원 4명과 빈 업무·일정·회의록·자료 목록을 저장합니다.
+data/example-state.json은 설명용이고 자동으로 가져오지 않습니다.
+
+## 모든 함수의 반환값
+조회와 변경 모두 **성공이면 { ok: true, data: 결과 }, 실패이면 { ok: false, code, error }**를 반환합니다.
+이전 대화의 배열 직접 반환 또는 task 속성은 개념 설명이었습니다. 실제 구현은 아래 data 형식으로 통일했습니다.
+실패를 빈 목록으로 간주하지 말고 오류 문구를 표시하세요. 반환받은 data를 직접 바꾸어도 저장되지 않습니다.
+
+```javascript
+const result = TeamStore.getTasks();
+if (result.ok) {
+  const tasks = result.data;
+  // tasks를 이용해 담당 화면을 그립니다.
+} else {
+  // result.error를 textContent로 표시합니다.
+}
+```
+
+## 함수 목록
+| 대상 | 조회 | 등록 | 부분 수정 | 삭제 |
+|---|---|---|---|---|
+| 전체 상태 | getState() | — | — | — |
+| 프로젝트 | getProject() | — | updateProject(changes) | — |
+| 팀원 | getMembers() | addMember(input) | updateMember(id, changes) | deleteMember(id) |
+| 할 일 | getTasks() | addTask(input) | updateTask(id, changes) | deleteTask(id) |
+| 일정 | getEvents() | addEvent(input) | updateEvent(id, changes) | deleteEvent(id) |
+| 회의록 | getMinutes() | addMinute(input) | updateMinute(id, changes) | deleteMinute(id) |
+| 자료 | getResources() | addResource(input) | updateResource(id, changes) | deleteResource(id) |
+
+- 목록 조회의 data는 배열, 프로젝트·전체 조회는 객체입니다.
+- 등록·수정의 data는 저장된 해당 항목입니다. 삭제는 { id: 삭제한ID }입니다.
+- 입력 필드·필수값·기본값은 [데이터 규칙](data-rules.md)을 따릅니다.
+- id·createdAt·updatedAt은 함수가 생성/관리합니다. 입력에 넣으면 실패합니다.
+- 부분 수정은 바꿀 필드만 전달합니다. 지우려는 선택 텍스트는 "", 선택 날짜·참조는 null입니다.
+- 존재하지 않는 ID 수정·삭제는 NOT_FOUND입니다.
+- 삭제 확인 UI는 각 페이지가 담당합니다. 함수 자체는 사용자에게 확인 창을 띄우지 않습니다.
+
+## 할 일 등록
+```javascript
+const result = TeamStore.addTask({
+  title: "화면 설계",
+  description: "",
+  assigneeId: "member-b",
+  dueDate: "2026-10-20",
+  priority: "medium"
+});
+if (result.ok) {
+  console.log(result.data.id); // 자동 생성된 고유 ID
+  // 다시 조회하고 화면을 그립니다.
+}
+```
+
+status를 생략하면 todo, sourceMinuteId를 생략하면 null입니다.
+날짜 입력이 빈 문자열이면 화면 코드에서 null로 변환하세요.
+한 번 클릭하면 하나의 업무가 등록됩니다. 제목이 같아도 별도 업무로 등록할 수 있습니다.
+
+## 수정·삭제 예시
+```javascript
+const updated = TeamStore.updateTask(taskId, { status: "done" });
+// UI에서 삭제 의사를 확인한 뒤:
+const deleted = TeamStore.deleteTask(taskId);
+```
+
+저장 함수는 구현되어 있지만 할 일 화면의 수정·삭제·상태 변경 버튼은 이번 범위가 아닙니다.
+다른 담당자의 페이지도 아직 기본 틀입니다. 함수 제공이 해당 화면 완성을 의미하지는 않습니다.
+
+## 오류 코드
+| code | 의미 / 대응 |
+|---|---|
+| VALIDATION_ERROR | 입력값·필드·참조 ID를 확인 |
+| NOT_FOUND | 최신 목록을 읽고 대상 확인 |
+| IN_USE | 팀원의 업무·회의록·자료 연결 해제 후 삭제 |
+| READ_FAILED | 브라우저 저장소 읽기 권한 확인 |
+| WRITE_FAILED | 저장 권한·용량 확인. 입력 폼 유지, 성공 표시 금지 |
+| INVALID_DATA | 손상·규칙 위반 상태. 원본 유지, 담당자에게 확인 |
+| UNSUPPORTED_VERSION | 지원하지 않는 버전. 원본 유지, 마이그레이션 검토 |
+| INITIALIZATION_ERROR | sample-data.js 로드 확인 |
+| ID_ERROR | 로컬 웹서버 실행·브라우저 확인 후 재시도 |
+| UNEXPECTED_ERROR | 실행 오류 확인 |
+
+손상된 데이터의 자동 삭제·초기화 함수는 제공하지 않습니다.
+하나의 작업은 최신 상태를 읽고 검증한 다음 한 번의 저장으로 적용합니다.
+localStorage는 서버 동기화나 다중 탭 트랜잭션을 지원하지 않습니다.
+
+## 검증
+Node.js가 설치된 환경에서 프로젝트 폴더 기준:
+```sh
+node --test tests/store.test.cjs
+```
+
+할 일 화면은 로컬 웹서버에서 tasks.html을 열고 등록 → 목록 표시 → 새로고침 유지 순서로 확인합니다.

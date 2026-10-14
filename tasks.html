@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>할 일 관리 | 팀플 관리 웹</title>
+  <link rel="stylesheet" href="assets/css/common.css">
+  <link rel="stylesheet" href="assets/css/tasks.css">
+  <script src="assets/js/sample-data.js" defer></script>
+  <script src="assets/js/store.js" defer></script>
+  <script src="assets/js/tasks.js" defer></script>
+</head>
+<body class="page-tasks">
+  <a class="skip-link" href="#main-content">본문 바로가기</a>
+  <header class="site-header">
+    <a class="brand" href="index.html">팀플 관리 웹</a>
+    <nav class="site-nav" aria-label="주 메뉴">
+      <a href="index.html">대시보드</a>
+      <a href="members.html">팀원 관리</a>
+      <a href="tasks.html" aria-current="page">할 일 관리</a>
+      <a href="calendar.html">캘린더</a>
+      <a href="minutes.html">회의록</a>
+      <a href="resources.html">자료실</a>
+    </nav>
+  </header>
+  <main id="main-content">
+    <p class="eyebrow">TEAM PROJECT / 할 일</p>
+    <h1>할 일 관리</h1>
+    <p class="lead">해야 할 일을 나누고, 담당자와 마감일을 정해 보세요.</p>
+    <p class="storage-note">이 브라우저에 저장됩니다. 다른 팀원의 기기와 자동으로 공유되지는 않습니다.</p>
+    <noscript><p class="message error">할 일을 등록하려면 JavaScript를 켜 주세요.</p></noscript>
+    <p id="page-message" class="message" role="status" aria-live="polite" tabindex="-1" hidden></p>
+    <button id="retry-load" class="secondary-button" type="button" hidden>저장 데이터 다시 읽기</button>
+    <div class="tasks-layout">
+      <section class="card" aria-labelledby="form-heading">
+        <h2 id="form-heading">새 할 일</h2>
+        <p class="form-hint">제목은 필수입니다. 나머지는 나중에 정해도 괜찮아요.</p>
+        <form id="task-form">
+          <fieldset id="task-fields" disabled>
+            <legend class="sr-only">할 일 정보</legend>
+            <div class="field">
+              <label for="task-title">제목 <span aria-hidden="true">*</span></label>
+              <input id="task-title" name="title" type="text" required maxlength="100" placeholder="예: 할 일 페이지 화면 설계" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="task-description">상세 내용</label>
+              <textarea id="task-description" name="description" rows="4" maxlength="2000" placeholder="진행할 내용이나 완료 기준을 적어 주세요."></textarea>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="task-assignee">담당자</label>
+                <select id="task-assignee" name="assigneeId"><option value="">미지정</option></select>
+              </div>
+              <div class="field">
+                <label for="task-due-date">마감일</label>
+                <input id="task-due-date" name="dueDate" type="date" min="0001-01-01" max="9999-12-31">
+              </div>
+            </div>
+            <div class="field">
+              <label for="task-priority">우선순위</label>
+              <select id="task-priority" name="priority">
+                <option value="low">낮음</option>
+                <option value="medium" selected>보통</option>
+                <option value="high">높음</option>
+              </select>
+            </div>
+            <button id="submit-task" class="primary-button" type="submit">할 일 등록</button>
+          </fieldset>
+        </form>
+      </section>
+      <section class="card task-list-section" aria-labelledby="list-heading">
+        <div class="list-heading">
+          <h2 id="list-heading">등록한 할 일</h2>
+          <span id="task-count" class="count">0개</span>
+        </div>
+        <p id="empty-state" class="empty-state">아직 등록한 할 일이 없어요.<br>첫 번째 할 일을 추가해 보세요.</p>
+        <ul id="task-list" class="task-list"></ul>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">팀플 관리 웹 · 할 일 등록과 목록 조회를 사용할 수 있습니다.</footer>
+</body>
+</html>
