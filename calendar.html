@@ -33,16 +33,17 @@
     </div>
   </aside>
   <header class="top-bar" aria-label="할 일 도구">
-    <div class="shell-search">
+    <form class="shell-search" action="tasks.html" method="get" role="search">
       <label class="sr-only" for="shell-task-search">할 일 검색</label>
-      <input id="shell-task-search" type="search" placeholder="할 일 검색" disabled>
-    </div>
+      <input id="shell-task-search" name="q" type="search" placeholder="할 일 검색" aria-describedby="shell-search-hint">
+      <span id="shell-search-hint" class="sr-only">검색어를 입력하고 Enter를 누르면 할 일 목록에서 검색합니다.</span>
+    </form>
     <a class="shell-new-task" href="tasks.html?action=new"><span class="shell-plus" aria-hidden="true">+</span>새 할 일</a>
   </header>
   <main id="main-content">
-    <p class="eyebrow">공통 구조 · 개발 시작 화면</p>
-    <h1>캘린더</h1>
-    <p class="lead">직접 등록한 일정과 할 일 마감을 함께 확인하는 화면입니다.</p>
+    <p class="eyebrow sr-only">공통 구조 · 개발 시작 화면</p>
+    <h1 class="sr-only">캘린더</h1>
+    <p class="lead placeholder-intro">직접 등록한 일정과 할 일 마감을 함께 확인하는 화면입니다.</p>
     <section class="card" aria-labelledby="owner-heading">
       <h2 id="owner-heading">담당과 구현 범위</h2>
       <p class="owner">C · 이지원</p>

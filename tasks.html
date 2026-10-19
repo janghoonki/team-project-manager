@@ -84,7 +84,7 @@
     <h2 id="form-heading" class="sr-only">새 할 일</h2>
     <form id="task-form">
       <header class="modal-header">
-        <span class="modal-file-icon" aria-hidden="true">▤</span>
+        <svg class="modal-file-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6zM14 3v5h5m-10 7 2 2 5-5"/></svg>
         <label for="task-title" class="sr-only">제목</label>
         <input id="task-title" name="title" type="text" required maxlength="100" placeholder="할 일 제목" autocomplete="off" autofocus>
         <button id="close-task-dialog" class="icon-button modal-close" type="button" aria-label="닫기">×</button>
@@ -93,18 +93,24 @@
         <legend class="sr-only">할 일 정보</legend>
         <div class="modal-body">
           <div class="property-row">
-            <label for="task-due-date"><span aria-hidden="true">◷</span> 마감일</label>
-            <input id="task-due-date" name="dueDate" type="date" min="0001-01-01" max="9999-12-31">
+            <label class="property-label" for="task-due-date"><span aria-hidden="true">◷</span> 마감일</label>
+            <div class="property-chips date-chips">
+              <button type="button" class="date-chip" data-due-offset="0" aria-pressed="false">오늘</button>
+              <button type="button" class="date-chip" data-due-offset="1" aria-pressed="false">내일</button>
+              <input id="task-due-date" name="dueDate" type="date" min="0001-01-01" max="9999-12-31" aria-label="마감일 직접 선택">
+            </div>
           </div>
           <div class="property-row">
-            <label for="task-priority"><span aria-hidden="true">⚑</span> 우선순위</label>
-            <select id="task-priority" name="priority">
-              <option value="low">낮음</option><option value="medium" selected>보통</option><option value="high">높음</option>
-            </select>
+            <span id="priority-label" class="property-label"><span aria-hidden="true">⚑</span> 우선순위</span>
+            <fieldset id="task-priority" class="property-chips" role="radiogroup" aria-labelledby="priority-label">
+              <label class="choice-chip"><input type="radio" class="chip-radio" name="priority" value="low"><span>낮음</span></label>
+              <label class="choice-chip"><input type="radio" class="chip-radio" name="priority" value="medium" checked><span>보통</span></label>
+              <label class="choice-chip"><input type="radio" class="chip-radio" name="priority" value="high"><span>높음</span></label>
+            </fieldset>
           </div>
           <div class="property-row">
-            <label for="task-assignee"><span aria-hidden="true">♙</span> 담당자</label>
-            <select id="task-assignee" name="assigneeId"><option value="">미지정</option></select>
+            <span id="assignee-label" class="property-label"><span aria-hidden="true">♙</span> 담당자</span>
+            <fieldset id="task-assignee" class="property-chips" role="radiogroup" aria-labelledby="assignee-label"></fieldset>
           </div>
           <div class="description-field">
             <label for="task-description">상세 내용</label>
@@ -114,7 +120,6 @@
           <p id="modal-message" class="message error" role="alert" tabindex="-1" hidden></p>
         </div>
         <footer class="modal-footer">
-          <button id="cancel-edit" class="secondary-button" type="button">닫기</button>
           <button id="submit-task" class="primary-button" type="submit">할 일 등록</button>
         </footer>
       </fieldset>

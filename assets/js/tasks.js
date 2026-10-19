@@ -57,6 +57,29 @@
       select.add(new Option("삭제된 담당자 — 다시 선택해 주세요", selected)); select.value = selected;
     }
   }
+  function syncChips() {
+    dialog.querySelectorAll('[role="radiogroup"]').forEach(group => {
+      group.querySelectorAll('input[type="radio"]').forEach(input => { input.tabIndex = input.checked ? 0 : -1; });
+    });
+    dialog.querySelectorAll('[data-due-offset]').forEach(chip => {
+      chip.setAttribute("aria-pressed", String($("task-due-date").value === dates.addDays(dates.today(), Number(chip.dataset.dueOffset))));
+    });
+  }
+  function assigneeChips(members, selected = form.elements.namedItem("assigneeId")?.value || "") {
+    const focusedValue = assignee.contains(document.activeElement) ? document.activeElement.value : null;
+    const list = [{ id: "", name: "미지정" }, ...members];
+    if (selected && !members.some(member => member.id === selected)) list.push({ id: selected, name: "삭제된 담당자 — 다시 선택해 주세요" });
+    assignee.replaceChildren();
+    list.forEach(member => {
+      const label = element("label", "choice-chip");
+      const input = document.createElement("input"); input.type = "radio"; input.className = "chip-radio";
+      input.name = "assigneeId"; input.value = member.id; input.defaultChecked = member.id === "";
+      input.checked = member.id === selected;
+      label.append(input, element("span", "", member.name)); assignee.append(label);
+    });
+    syncChips();
+    if (focusedValue !== null) [...assignee.querySelectorAll("input")].find(input => input.value === focusedValue)?.focus();
+  }
   function closeFilters(focusSearch = false) {
     panel.hidden = true; $("search-scrim").hidden = true; search.setAttribute("aria-expanded", "false");
     if (focusSearch && !search.disabled) {
@@ -96,7 +119,7 @@
     const task = id === null ? null : result.data.tasks.find(row => row.id === id);
     if (id !== null && !task) { loadView(); notify("수정할 할 일을 찾을 수 없습니다.", true); return; }
     closeMenu(); closeFilters(); returnFocusId = openerId; editingId = id;
-    form.reset(); options(assignee, result.data.members);
+    form.reset(); assigneeChips(result.data.members, "");
     titleInput.setCustomValidity("");
     if (task) {
       for (const key of ["title", "description", "assigneeId", "dueDate", "priority"]) form.elements.namedItem(key).value = task[key] ?? "";
@@ -105,7 +128,7 @@
     $("form-hint").textContent = task ? "내용을 변경한 뒤 수정 저장을 누르세요. 진행 상태는 목록에서 변경할 수 있어요." :
       "제목은 필수입니다. 나머지는 나중에 정해도 괜찮아요.";
     submit.textContent = task ? "수정 저장" : "할 일 등록";
-    $("cancel-edit").textContent = task ? "수정 취소" : "닫기";
+    syncChips();
     $("modal-message").hidden = true; fields.disabled = false;
     baseline = JSON.stringify(readInput());
     dialog.showModal(); document.body.classList.add("has-task-dialog"); titleInput.focus();
@@ -214,7 +237,7 @@
   function render(state) {
     closeMenu();
     options(ownerFilter, state.members, true);
-    if (dialog.open) options(assignee, state.members);
+    if (dialog.open) assigneeChips(state.members);
     const reference = dates.today();
     const members = new Map(state.members.map(member => [member.id, member]));
     const visible = state.tasks.filter(matchesFilters).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
@@ -265,7 +288,6 @@
   }
   newTask.addEventListener("click", () => openModal());
   $("close-task-dialog").addEventListener("click", requestClose);
-  $("cancel-edit").addEventListener("click", requestClose);
   dialog.addEventListener("cancel", event => { event.preventDefault(); requestClose(); });
   dialog.addEventListener("click", event => {
     const rect = dialog.getBoundingClientRect();
@@ -274,12 +296,16 @@
   dialog.addEventListener("keydown", event => {
     if (event.key !== "Tab") return;
     const controls = [...dialog.querySelectorAll('button,input,select,textarea,[tabindex="0"]')]
-      .filter(el => !el.matches(":disabled") && el.getClientRects().length);
+      .filter(el => !el.matches(":disabled") && el.tabIndex !== -1 && el.getClientRects().length);
     const first = controls[0], last = controls[controls.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
   titleInput.addEventListener("input", () => titleInput.setCustomValidity(""));
+  form.addEventListener("change", syncChips);
+  dialog.querySelectorAll('[data-due-offset]').forEach(chip => chip.addEventListener("click", () => {
+    $("task-due-date").value = dates.addDays(dates.today(), Number(chip.dataset.dueOffset)); syncChips();
+  }));
   form.addEventListener("submit", event => {
     event.preventDefault();
     if (submitting || fields.disabled) return;
@@ -330,8 +356,10 @@
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadView(); scheduleMidnight(); } });
   // 속성 아이콘은 개발자가 정의한 고정 SVG로 표시합니다.
-  const labels = dialog.querySelectorAll(".property-row label > span");
+  const labels = dialog.querySelectorAll(".property-label > span");
   ["calendar", "priority", "person"].forEach((kind, i) => labels[i].replaceWith(icon(kind)));
   const ready = loadView(); scheduleMidnight();
-  if (ready && (new URLSearchParams(location.search).get("action") === "new" || location.hash === "#task-title")) openModal();
+  const query = new URLSearchParams(location.search);
+  if (ready && query.has("q")) { search.value = query.get("q"); loadView(); }
+  if (ready && (query.get("action") === "new" || location.hash === "#task-title")) openModal();
 })();

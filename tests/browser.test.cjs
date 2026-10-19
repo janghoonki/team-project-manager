@@ -56,9 +56,9 @@ const server = http.createServer((request, response) => {
       assert.equal(await page.locator(".task-item").count(), 0);
       await page.locator("#task-title").fill('<img src=x onerror="window.injectionRan=true">');
       await page.locator("#task-description").fill("원본 상세 내용");
-      await page.locator("#task-assignee").selectOption("member-b");
+      await page.locator('#task-assignee .choice-chip:has(input[value=\"member-b\"])').click();
       await page.locator("#task-due-date").fill("2026-10-19");
-      await page.locator("#task-priority").selectOption("high");
+      await page.locator('#task-priority .choice-chip:has(input[value=\"high\"])').click();
       await page.locator("#submit-task").click();
       assert.equal(await page.locator("#task-dialog").isVisible(), false);
       original = await page.evaluate(() => TeamStore.getTasks().data[0]);
@@ -88,7 +88,7 @@ const server = http.createServer((request, response) => {
       assert.equal(await trigger.evaluate(el => el === document.activeElement), true);
       await trigger.click(); await row(original.id).getByRole("menuitem", { name: "수정", exact: true }).click();
       assert.equal(await page.locator("#task-title").inputValue(), original.title);
-      assert.equal(await page.locator("#task-assignee").inputValue(), "member-b");
+      assert.equal(await page.locator('#task-assignee input:checked').inputValue(), "member-b");
     });
     await check("작성 중 Escape·X 닫기 확인: 취소 시 초안 유지·수락 시 포커스 복귀", async () => {
       await page.locator("#task-title").fill("취소할 초안");
@@ -104,9 +104,9 @@ const server = http.createServer((request, response) => {
       await (await menuItem(original.id, "수정")).click();
       await page.locator("#task-title").fill("수정한 업무");
       await page.locator("#task-description").fill("변경한 상세 내용");
-      await page.locator("#task-assignee").selectOption("member-c");
+      await page.locator('#task-assignee .choice-chip:has(input[value=\"member-c\"])').click();
       await page.locator("#task-due-date").fill("2026-10-20");
-      await page.locator("#task-priority").selectOption("low");
+      await page.locator('#task-priority .choice-chip:has(input[value=\"low\"])').click();
       await page.locator("#submit-task").click();
       const changed = await page.evaluate(() => TeamStore.getTasks().data[0]);
       assert.equal(changed.id, original.id); assert.equal(changed.createdAt, original.createdAt);
@@ -178,7 +178,7 @@ const server = http.createServer((request, response) => {
       assert.equal(await page.locator("#task-title").inputValue(), "저장 실패 초안");
       assert.match(await page.locator("#modal-message").innerText(), /저장하지 못했습니다/);
       assert.equal(await page.evaluate(key => localStorage.getItem(key), KEY), before);
-      accept(); await page.locator("#cancel-edit").click();
+      accept(); await page.locator("#close-task-dialog").click();
     });
     await check("수정·상태·체크·삭제 실패 시 원본 보존", async () => {
       const before = await page.evaluate(key => localStorage.getItem(key), KEY);
@@ -213,6 +213,13 @@ const server = http.createServer((request, response) => {
       const rect = await page.locator("#task-dialog").boundingBox();
       assert(rect.x >= 0 && rect.x + rect.width <= 390);
       await page.keyboard.press("Escape"); assert.equal(await page.locator("#task-dialog").isVisible(), false);
+      for (const width of [320, 390, 768]) {
+        await page.setViewportSize({ width, height: 700 }); await page.locator("#new-task").click();
+        const box = await page.locator("#task-dialog").boundingBox();
+        assert(box.x >= 0 && box.x + box.width <= width);
+        assert.equal(await page.locator("#task-dialog").evaluate(el => el.scrollWidth <= el.clientWidth), true);
+        await page.keyboard.press("Escape");
+      }
       await page.setViewportSize({ width: 1440, height: 835 });
     });
     await check("모달 중 읽기 실패 시 닫기 유지·복구 버튼으로 초점 이동", async () => {
@@ -273,6 +280,108 @@ const server = http.createServer((request, response) => {
       }
       await p.locator(".shell-new-task").click();
       assert.equal(await p.locator("#task-dialog").isVisible(), true);
+      await fresh.close();
+    });
+    await check("칩 라디오 기본값·방향키·날짜 빠른 선택과 기존 저장 형식", async () => {
+      const fresh = await browser.newContext(), p = await fresh.newPage();
+      await p.clock.setFixedTime(new Date("2026-10-31T03:00:00Z")); await p.goto(url + "/tasks.html");
+      await p.locator("#new-task").click();
+      assert.equal(await p.getByRole("radiogroup", { name: "우선순위" }).count(), 1);
+      assert.equal(await p.getByRole("radio", { name: "보통", exact: true }).isChecked(), true);
+      assert.equal(await p.getByRole("radio", { name: "미지정", exact: true }).isChecked(), true);
+      assert.equal(await p.getByRole("radiogroup", { name: "담당자" }).getByRole("radio").count(), 5);
+      await p.getByRole("radio", { name: "보통", exact: true }).focus(); await p.keyboard.press("ArrowRight");
+      assert.equal(await p.getByRole("radio", { name: "높음", exact: true }).isChecked(), true);
+      await p.getByRole("radio", { name: "미지정", exact: true }).focus(); await p.keyboard.press("ArrowRight");
+      assert.equal(await p.getByRole("radio", { name: "이해담", exact: true }).isChecked(), true);
+      await p.getByRole("radio", { name: "이해담", exact: true }).focus();
+      await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      assert.equal(await p.getByRole("radio", { name: "이해담", exact: true }).evaluate(el => el === document.activeElement), true);
+      await p.locator('[data-due-offset="1"]').click();
+      assert.equal(await p.locator("#task-due-date").inputValue(), "2026-11-01");
+      assert.equal(await p.locator('[data-due-offset="1"]').getAttribute("aria-pressed"), "true");
+      await p.locator("#task-due-date").fill("2026-11-04");
+      assert.equal(await p.locator('[data-due-offset="1"]').getAttribute("aria-pressed"), "false");
+      await p.locator('[data-due-offset="0"]').click();
+      await p.locator("#task-title").fill("칩 입력 확인"); await p.locator("#task-title").focus();
+      await p.keyboard.press("Tab"); await p.keyboard.press("Shift+Tab");
+      const style = await p.locator("#task-title").evaluate(el => ({ width: getComputedStyle(el).outlineWidth, radius: getComputedStyle(el).borderRadius }));
+      assert.deepEqual(style, { width: "2px", radius: "8px" });
+      assert.equal(await p.locator(".modal-footer button").count(), 1);
+      await p.locator("#submit-task").click();
+      const task = await p.evaluate(() => TeamStore.getTasks().data[0]);
+      assert.equal(task.assigneeId, "member-a"); assert.equal(task.priority, "high"); assert.equal(task.dueDate, "2026-10-31");
+      const selectStyle = await p.locator(".task-status-select").evaluate(el => ({ border: getComputedStyle(el).borderTopWidth, image: getComputedStyle(el).backgroundImage, appearance: getComputedStyle(el).appearance }));
+      assert.deepEqual(selectStyle, { border: "0px", image: "none", appearance: "none" });
+      await p.locator(".task-status-select").focus(); await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter");
+      assert.equal(await p.evaluate(() => TeamStore.getTasks().data[0].status), "doing");
+      await fresh.close();
+    });
+    await check("대시보드 5개 위젯·마감순·읽기 전용·월 이동과 마감 점", async () => {
+      const fresh = await browser.newContext(), p = await fresh.newPage();
+      await p.clock.setFixedTime(new Date("2026-10-31T03:00:00Z")); await p.goto(url + "/tasks.html");
+      await p.evaluate(() => {
+        for (const input of [
+          { title: "기한 없음", dueDate: null }, { title: "완료 업무", dueDate: "2026-10-31", status: "done", assigneeId: "member-a" },
+          { title: "마감 오늘", dueDate: "2026-10-31", assigneeId: "member-b" }, { title: "마감 내일", dueDate: "2026-11-01", status: "doing" },
+          { title: "마감 3일 뒤", dueDate: "2026-11-03" }, { title: "마감 4일 뒤", dueDate: "2026-11-04" }, { title: "지난 마감", dueDate: "2026-10-30" }
+        ]) { const result = TeamStore.addTask(input); if (!result.ok) throw Error(result.error); }
+      });
+      const before = await p.evaluate(key => localStorage.getItem(key), KEY);
+      await p.goto(url + "/index.html");
+      assert.equal(await p.locator(".dashboard-grid > .widget").count(), 5);
+      assert.equal(await p.locator(".nearest-row").count(), 5);
+      assert.equal(await p.locator(".nearest-row .widget-task-title").first().textContent(), "지난 마감");
+      assert.equal(await p.locator(".display-check.is-done").count(), 1);
+      assert.equal(await p.locator(".display-check").first().evaluate(el => el.tagName), "SPAN");
+      assert.deepEqual(await p.locator(".imminent-row .widget-task-title").allTextContents(), ["마감 오늘", "마감 내일", "마감 3일 뒤"]);
+      assert.equal(await p.locator("#progress-percent").textContent(), "14%");
+      assert.equal(await p.locator('[data-date="2026-10-31"] .due-dot').count(), 1);
+      assert.equal(await p.locator('[aria-current="date"]').textContent(), "31");
+      assert.equal(await p.locator(".member-summary").count(), 4);
+      assert.equal(await p.locator(".member-summary").first().locator(".member-count").textContent(), "1 / 1");
+      await p.locator("#next-month").click(); assert.equal(await p.locator("#month-heading").textContent(), "2026년 11월");
+      assert.equal(await p.locator('[data-date="2026-11-03"] .due-dot').count(), 1);
+      await p.locator("#previous-month").click(); assert.equal(await p.locator("#month-heading").textContent(), "2026년 10월");
+      assert.equal(await p.evaluate(key => localStorage.getItem(key), KEY), before);
+      await p.setViewportSize({ width: 390, height: 844 });
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await fresh.close();
+    });
+    await check("대시보드 빈 데이터·0%/100%·팀원 없음·손상 데이터 보존", async () => {
+      const fresh = await browser.newContext(), p = await fresh.newPage(); await p.goto(url + "/index.html");
+      assert.equal(await p.locator("#progress-percent").textContent(), "0%");
+      assert.match(await p.locator("#nearest-tasks").innerText(), /아직 등록/);
+      assert.match(await p.locator("#imminent-tasks").innerText(), /없어요/);
+      assert.match(await p.locator("#calendar-note").innerText(), /없어요/);
+      assert.match(await p.locator("#progress-note").innerText(), /등록하면/);
+      await p.evaluate(() => {
+        for (const member of TeamStore.getState().data.members) TeamStore.deleteMember(member.id);
+        TeamStore.addTask({ title: "전부 완료", status: "done" });
+      }); await p.reload();
+      assert.equal(await p.locator("#progress-percent").textContent(), "100%");
+      assert.match(await p.locator("#dashboard-members").innerText(), /등록된 팀원이 없어요/);
+      await p.evaluate(key => localStorage.setItem(key, "{broken"), KEY); await p.reload();
+      assert.equal(await p.locator("#dashboard-message").isVisible(), true);
+      assert.equal(await p.locator("#progress-percent").textContent(), "—");
+      assert.equal(await p.evaluate(key => localStorage.getItem(key), KEY), "{broken");
+      await fresh.close();
+    });
+    await check("6개 페이지 공통 셸·sr-only h1·검색 Enter 전달·등록 링크", async () => {
+      const fresh = await browser.newContext(), p = await fresh.newPage();
+      let commonNav;
+      for (const file of ["index", "tasks", "members", "calendar", "minutes", "resources"]) {
+        await p.goto(url + "/" + file + ".html");
+        const nav = await p.locator(".site-nav").evaluate(el => [...el.children].map(a => [a.getAttribute("href"), a.textContent]));
+        if (!commonNav) commonNav = nav; else assert.deepEqual(nav, commonNav);
+        assert.equal(await p.locator('h1.sr-only').count(), 1);
+        assert.equal(await p.locator('a[aria-current="page"]').count(), 1);
+        if (file === "tasks") continue;
+        assert.equal(await p.locator("#shell-task-search").isEnabled(), true);
+        await p.locator("#shell-task-search").fill("한국어 검색 & 검토"); await p.locator("#shell-task-search").press("Enter");
+        await p.waitForURL("**/tasks.html?q=**");
+        assert.equal(await p.locator("#shell-task-search").inputValue(), "한국어 검색 & 검토");
+      }
       await fresh.close();
     });
     assert.deepEqual(errors, []);

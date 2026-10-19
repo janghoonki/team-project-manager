@@ -104,14 +104,19 @@ localStorage는 서버 동기화나 다중 탭 트랜잭션을 지원하지 않�
 제목 검색·담당자·상태 필터는 getState() 결과의 tasks에 AND 조건을 적용해 표시합니다.
 저장 함수에 필터 조건을 전달하거나 필터 결과를 다시 저장하지 않습니다.
 담당자 미지정 조건은 assigneeId === null입니다. 전체 조건은 해당 필드를 제한하지 않습니다.
-필터는 페이지 안에서만 유지되며 새로고침하면 초기화됩니다. 새 업무나 변경한 상태가 현재 조건에 맞지 않으면 목록에서 제외됩니다.
+담당자·상태 필터는 페이지 안에서만 유지되며 새로고침하면 초기화됩니다. 검색어는 tasks.html?q=검색어 진입 시 URL에서 초기 적용합니다. 새 업무나 변경한 상태가 현재 조건에 맞지 않으면 목록에서 제외됩니다.
 조건 초기화는 검색어와 담당자·상태 조건을 모두 비웁니다. 검색 패널은 Escape·닫기·바깥 클릭으로 닫습니다.
 task-dates.js는 한국 날짜·그룹 계산 전용이며 저장소에 접근하지 않습니다. tasks.html에서 tasks.js보다 먼저 연결합니다.
 
 ## 검증 방법
 Node.js가 설치된 환경에서 프로젝트 폴더 기준:
 ```sh
-node --test tests/store.test.cjs tests/task-dates.test.cjs
+node --test tests/store.test.cjs tests/task-dates.test.cjs tests/dashboard-data.test.cjs
 ```
 
 할 일 화면은 로컬 웹서버에서 tasks.html을 열고 등록 → 목록 표시 → 새로고침 유지 순서로 확인합니다.
+
+## 읽기 전용 대시보드
+index.html의 dashboard.js는 getState() 결과만 표시하며 add/update/delete API를 호출하지 않습니다. TeamStore의 최초 실행 초기화는 기존과 동일합니다.
+dashboard-data.js는 task-dates.js 다음에 연결하며 월 이동·달력 칸·진행률·마감 임박 계산만 합니다. 저장 필드·스키마는 추가하지 않습니다.
+모달의 priority와 assigneeId는 native radio group의 값이며, dueDate는 기존 date 입력의 YYYY-MM-DD 값입니다. 미지정 담당자·날짜는 기존대로 null로 변환합니다.
