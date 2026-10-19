@@ -34,7 +34,7 @@
     <div class="tasks-layout">
       <section class="card" aria-labelledby="form-heading">
         <h2 id="form-heading">새 할 일</h2>
-        <p class="form-hint">제목은 필수입니다. 나머지는 나중에 정해도 괜찮아요.</p>
+        <p class="form-hint" id="form-hint">제목은 필수입니다. 나머지는 나중에 정해도 괜찮아요.</p>
         <form id="task-form">
           <fieldset id="task-fields" disabled>
             <legend class="sr-only">할 일 정보</legend>
@@ -65,6 +65,7 @@
               </select>
             </div>
             <button id="submit-task" class="primary-button" type="submit">할 일 등록</button>
+            <button id="cancel-edit" class="secondary-button cancel-edit" type="button" hidden>수정 취소</button>
           </fieldset>
         </form>
       </section>
@@ -73,11 +74,33 @@
           <h2 id="list-heading">등록한 할 일</h2>
           <span id="task-count" class="count">0개</span>
         </div>
+        <fieldset id="filter-fields" class="task-filters" disabled>
+          <legend class="sr-only">할 일 목록 필터</legend>
+          <div class="field">
+            <label for="filter-assignee">담당자 필터</label>
+            <select id="filter-assignee">
+              <option value="">전체 담당자</option>
+              <option value="__unassigned__">미지정</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-status">상태 필터</label>
+            <select id="filter-status">
+              <option value="">전체 상태</option>
+              <option value="todo">예정</option>
+              <option value="doing">진행 중</option>
+              <option value="done">완료</option>
+            </select>
+          </div>
+          <button id="reset-filters" class="secondary-button" type="button">조건 초기화</button>
+        </fieldset>
+        <p id="filter-summary" class="filter-summary" role="status" aria-live="polite"></p>
         <p id="empty-state" class="empty-state">아직 등록한 할 일이 없어요.<br>첫 번째 할 일을 추가해 보세요.</p>
+        <p id="no-filter-results" class="empty-state" hidden>조건에 맞는 할 일이 없어요.<br>필터를 바꾸거나 조건 초기화를 눌러 보세요.</p>
         <ul id="task-list" class="task-list"></ul>
       </section>
     </div>
   </main>
-  <footer class="site-footer">팀플 관리 웹 · 할 일 등록과 목록 조회를 사용할 수 있습니다.</footer>
+  <footer class="site-footer">팀플 관리 웹 · 할 일 등록·수정·삭제·상태 변경·담당자 및 상태 필터를 사용할 수 있습니다.</footer>
 </body>
 </html>
