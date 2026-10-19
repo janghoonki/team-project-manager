@@ -40,10 +40,9 @@
     <a class="shell-new-task" href="tasks.html#task-title"><span class="shell-plus" aria-hidden="true">+</span>새 할 일</a>
   </header>
   <main id="main-content">
-    <p class="eyebrow">TEAM PROJECT / 할 일</p>
-    <h1>할 일 관리</h1>
-    <p class="lead">해야 할 일을 나누고, 담당자와 마감일을 정해 보세요.</p>
-    <p class="storage-note">이 브라우저에 저장됩니다. 다른 팀원의 기기와 자동으로 공유되지는 않습니다.</p>
+    <p class="eyebrow sr-only">TEAM PROJECT / 할 일</p>
+    <h1 class="sr-only">할 일 관리</h1>
+    <p class="lead sr-only">해야 할 일을 나누고, 담당자와 마감일을 정해 보세요.</p>
     <noscript><p class="message error">할 일을 등록하려면 JavaScript를 켜 주세요.</p></noscript>
     <p id="page-message" class="message" role="status" aria-live="polite" tabindex="-1" hidden></p>
     <button id="retry-load" class="secondary-button" type="button" hidden>저장 데이터 다시 읽기</button>
@@ -90,6 +89,7 @@
           <h2 id="list-heading">등록한 할 일</h2>
           <span id="task-count" class="count">0개</span>
         </div>
+        <p class="storage-note">이 브라우저에 저장됩니다. 다른 팀원의 기기와 자동으로 공유되지는 않습니다.</p>
         <fieldset id="filter-fields" class="task-filters" disabled>
           <legend class="sr-only">할 일 목록 필터</legend>
           <div class="field">
