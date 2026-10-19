@@ -10,13 +10,14 @@
   <script src="assets/js/sample-data.js" defer></script>
   <script src="assets/js/store.js" defer></script>
   <script src="assets/js/app-shell.js" defer></script>
+  <script src="assets/js/task-dates.js" defer></script>
   <script src="assets/js/tasks.js" defer></script>
 </head>
 <body class="page-tasks">
   <a class="skip-link" href="#main-content">본문 바로가기</a>
   <div class="app-shell">
   <aside class="site-header" aria-label="프로젝트 메뉴">
-    <div class="sidebar-identity"><a class="brand" href="index.html">팀플 관리 웹</a></div>
+    <div class="sidebar-identity"><a class="brand" href="index.html"><span class="brand-emblem" aria-hidden="true">팀</span><span>팀플 관리 웹</span></a></div>
     <nav class="site-nav" aria-label="주 메뉴">
       <a href="index.html"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>대시보드</span></a>
       <a href="tasks.html" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 6-7"/></svg><span>할 일 관리</span></a>
@@ -35,88 +36,91 @@
   <header class="top-bar" aria-label="할 일 도구">
     <div class="shell-search">
       <label class="sr-only" for="shell-task-search">할 일 검색</label>
-      <input id="shell-task-search" type="search" placeholder="할 일 검색" disabled>
+      <input id="shell-task-search" type="search" placeholder="할 일 검색" autocomplete="off" aria-controls="search-filter-panel" aria-expanded="false" disabled>
     </div>
-    <a class="shell-new-task" href="tasks.html#task-title"><span class="shell-plus" aria-hidden="true">+</span>새 할 일</a>
+    <button id="new-task" class="shell-new-task" type="button" disabled><span class="shell-plus" aria-hidden="true">+</span>새 할 일</button>
+    <section id="search-filter-panel" class="search-filter-panel" aria-labelledby="filter-panel-heading" hidden>
+      <div class="filter-panel-heading">
+        <h2 id="filter-panel-heading">필터</h2>
+        <button id="close-filters" class="icon-button" type="button" aria-label="필터 닫기">×</button>
+      </div>
+      <fieldset id="filter-fields" class="filter-chips">
+        <legend class="sr-only">할 일 목록 필터</legend>
+        <label class="filter-chip" for="filter-assignee"><span>담당자</span>
+          <select id="filter-assignee"><option value="">전체 담당자</option><option value="__unassigned__">미지정</option></select>
+        </label>
+        <label class="filter-chip" for="filter-status"><span>상태</span>
+          <select id="filter-status"><option value="">전체 상태</option><option value="todo">예정</option><option value="doing">진행 중</option><option value="done">완료</option></select>
+        </label>
+      </fieldset>
+      <div class="filter-panel-footer">
+        <button id="reset-filters" class="text-button" type="button">조건 초기화</button>
+        <p id="panel-count" aria-live="polite"></p>
+      </div>
+    </section>
   </header>
   <main id="main-content">
-    <p class="eyebrow sr-only">TEAM PROJECT / 할 일</p>
     <h1 class="sr-only">할 일 관리</h1>
-    <p class="lead sr-only">해야 할 일을 나누고, 담당자와 마감일을 정해 보세요.</p>
     <noscript><p class="message error">할 일을 등록하려면 JavaScript를 켜 주세요.</p></noscript>
     <p id="page-message" class="message" role="status" aria-live="polite" tabindex="-1" hidden></p>
     <button id="retry-load" class="secondary-button" type="button" hidden>저장 데이터 다시 읽기</button>
-    <div class="tasks-layout">
-      <section class="card" aria-labelledby="form-heading">
-        <h2 id="form-heading">새 할 일</h2>
-        <p class="form-hint" id="form-hint">제목은 필수입니다. 나머지는 나중에 정해도 괜찮아요.</p>
-        <form id="task-form">
-          <fieldset id="task-fields" disabled>
-            <legend class="sr-only">할 일 정보</legend>
-            <div class="field">
-              <label for="task-title">제목 <span aria-hidden="true">*</span></label>
-              <input id="task-title" name="title" type="text" required maxlength="100" placeholder="예: 할 일 페이지 화면 설계" autocomplete="off">
-            </div>
-            <div class="field">
-              <label for="task-description">상세 내용</label>
-              <textarea id="task-description" name="description" rows="4" maxlength="2000" placeholder="진행할 내용이나 완료 기준을 적어 주세요."></textarea>
-            </div>
-            <div class="field-row">
-              <div class="field">
-                <label for="task-assignee">담당자</label>
-                <select id="task-assignee" name="assigneeId"><option value="">미지정</option></select>
-              </div>
-              <div class="field">
-                <label for="task-due-date">마감일</label>
-                <input id="task-due-date" name="dueDate" type="date" min="0001-01-01" max="9999-12-31">
-              </div>
-            </div>
-            <div class="field">
-              <label for="task-priority">우선순위</label>
-              <select id="task-priority" name="priority">
-                <option value="low">낮음</option>
-                <option value="medium" selected>보통</option>
-                <option value="high">높음</option>
-              </select>
-            </div>
-            <button id="submit-task" class="primary-button" type="submit">할 일 등록</button>
-            <button id="cancel-edit" class="secondary-button cancel-edit" type="button" hidden>수정 취소</button>
-          </fieldset>
-        </form>
+    <section class="task-list-section" aria-labelledby="list-heading">
+      <h2 id="list-heading" class="sr-only">등록한 할 일</h2>
+      <div id="task-list" class="task-groups"></div>
+      <section id="empty-state" class="card empty-state" aria-label="빈 할 일 목록">
+        <p>아직 등록한 할 일이 없어요.<br>첫 번째 할 일을 추가해 보세요.</p>
       </section>
-      <section class="card task-list-section" aria-labelledby="list-heading">
-        <div class="list-heading">
-          <h2 id="list-heading">등록한 할 일</h2>
-          <span id="task-count" class="count">0개</span>
-        </div>
+      <section id="no-filter-results" class="card empty-state" aria-label="필터 결과 없음" hidden>
+        <p>조건에 맞는 할 일이 없어요.<br>필터를 바꾸거나 조건 초기화를 눌러 보세요.</p>
+      </section>
+      <div class="list-notes">
+        <span id="task-count" class="count">0개</span>
+        <p id="filter-summary" role="status" aria-live="polite"></p>
         <p class="storage-note">이 브라우저에 저장됩니다. 다른 팀원의 기기와 자동으로 공유되지는 않습니다.</p>
-        <fieldset id="filter-fields" class="task-filters" disabled>
-          <legend class="sr-only">할 일 목록 필터</legend>
-          <div class="field">
-            <label for="filter-assignee">담당자 필터</label>
-            <select id="filter-assignee">
-              <option value="">전체 담당자</option>
-              <option value="__unassigned__">미지정</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="filter-status">상태 필터</label>
-            <select id="filter-status">
-              <option value="">전체 상태</option>
-              <option value="todo">예정</option>
-              <option value="doing">진행 중</option>
-              <option value="done">완료</option>
-            </select>
-          </div>
-          <button id="reset-filters" class="secondary-button" type="button">조건 초기화</button>
-        </fieldset>
-        <p id="filter-summary" class="filter-summary" role="status" aria-live="polite"></p>
-        <p id="empty-state" class="empty-state">아직 등록한 할 일이 없어요.<br>첫 번째 할 일을 추가해 보세요.</p>
-        <p id="no-filter-results" class="empty-state" hidden>조건에 맞는 할 일이 없어요.<br>필터를 바꾸거나 조건 초기화를 눌러 보세요.</p>
-        <ul id="task-list" class="task-list"></ul>
-      </section>
-    </div>
+      </div>
+    </section>
   </main>
+  <dialog id="task-dialog" class="task-dialog" role="dialog" aria-modal="true" aria-labelledby="form-heading">
+    <h2 id="form-heading" class="sr-only">새 할 일</h2>
+    <form id="task-form">
+      <header class="modal-header">
+        <span class="modal-file-icon" aria-hidden="true">▤</span>
+        <label for="task-title" class="sr-only">제목</label>
+        <input id="task-title" name="title" type="text" required maxlength="100" placeholder="할 일 제목" autocomplete="off" autofocus>
+        <button id="close-task-dialog" class="icon-button modal-close" type="button" aria-label="닫기">×</button>
+      </header>
+      <fieldset id="task-fields">
+        <legend class="sr-only">할 일 정보</legend>
+        <div class="modal-body">
+          <div class="property-row">
+            <label for="task-due-date"><span aria-hidden="true">◷</span> 마감일</label>
+            <input id="task-due-date" name="dueDate" type="date" min="0001-01-01" max="9999-12-31">
+          </div>
+          <div class="property-row">
+            <label for="task-priority"><span aria-hidden="true">⚑</span> 우선순위</label>
+            <select id="task-priority" name="priority">
+              <option value="low">낮음</option><option value="medium" selected>보통</option><option value="high">높음</option>
+            </select>
+          </div>
+          <div class="property-row">
+            <label for="task-assignee"><span aria-hidden="true">♙</span> 담당자</label>
+            <select id="task-assignee" name="assigneeId"><option value="">미지정</option></select>
+          </div>
+          <div class="description-field">
+            <label for="task-description">상세 내용</label>
+            <textarea id="task-description" name="description" rows="4" maxlength="2000" placeholder="진행할 내용이나 완료 기준을 적어 주세요."></textarea>
+          </div>
+          <p id="form-hint" class="form-hint">제목은 필수입니다. 나머지는 나중에 정해도 괜찮아요.</p>
+          <p id="modal-message" class="message error" role="alert" tabindex="-1" hidden></p>
+        </div>
+        <footer class="modal-footer">
+          <button id="cancel-edit" class="secondary-button" type="button">닫기</button>
+          <button id="submit-task" class="primary-button" type="submit">할 일 등록</button>
+        </footer>
+      </fieldset>
+    </form>
+  </dialog>
+  <div id="search-scrim" class="search-scrim" aria-hidden="true" hidden></div>
   <footer class="site-footer">팀플 관리 웹 · 할 일 등록·수정·삭제·상태 변경·담당자 및 상태 필터를 사용할 수 있습니다.</footer>
   </div>
 </body>

@@ -26,7 +26,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .app-shell { width: min(1172px, calc(100% - 64px)); min-height: calc(100svh - 100px); margin: 50px auto; padding: 17px 24px 24px; display: grid; grid-template-columns: var(--shell-sidebar) minmax(0, 1fr); grid-template-rows: 54px 1fr auto; column-gap: var(--shell-gap); row-gap: 24px; align-items: start; border: 1px solid var(--color-border); border-radius: 24px; background: var(--color-bg); }
 .site-header { grid-column: 1; grid-row: 1 / 4; position: sticky; top: 17px; display: flex; flex-direction: column; min-width: 0; height: max(620px, calc(100svh - 156px)); border: 1px solid #f2f0eb; border-radius: 20px; overflow-x: hidden; overflow-y: auto; background: var(--color-surface); }
 .sidebar-identity { min-height: 60px; display: flex; align-items: center; padding: 0 27px; }
-.brand { color: var(--color-ink); font-size: 20px; font-weight: 600; text-decoration: none; letter-spacing: -.6px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: var(--color-ink); font-size: 20px; font-weight: 500; text-decoration: none; letter-spacing: -.6px; }
+.brand-emblem { width: 27px; height: 27px; flex: 0 0 27px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-ink); border-radius: 50%; background: var(--color-accent); color: var(--color-ink); font-size: 12px; font-weight: 600; letter-spacing: 0; }
 .site-nav { display: flex; flex-direction: column; }
 .site-nav a { position: relative; display: flex; align-items: center; gap: 16px; min-height: 54px; padding: 12px 27px; border-top: 1px solid var(--color-border); color: var(--color-ink); text-decoration: none; font-size: 16px; font-weight: 400; }
 .site-nav a:last-child { border-bottom: 1px solid var(--color-border); }

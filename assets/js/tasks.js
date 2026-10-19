@@ -1,258 +1,337 @@
-// 담당: B 장훈기. 저장은 TeamStore 함수로만 처리합니다.
+// 담당: B 장훈기. 모든 변경은 TeamStore를 통해 저장합니다.
 (function () {
   "use strict";
-  const form = document.getElementById("task-form");
-  const fields = document.getElementById("task-fields");
-  const titleInput = document.getElementById("task-title");
-  const assignee = document.getElementById("task-assignee");
-  const button = document.getElementById("submit-task");
-  const message = document.getElementById("page-message");
-  const retry = document.getElementById("retry-load");
-  const list = document.getElementById("task-list");
-  let submitting = false;
-  let editingId = null;
-  let baseline = "";
-  const cancel = document.getElementById("cancel-edit");
-  const heading = document.getElementById("form-heading");
-  const hint = document.getElementById("form-hint");
-  const filterFields = document.getElementById("filter-fields");
-  const ownerFilter = document.getElementById("filter-assignee");
-  const statusFilter = document.getElementById("filter-status");
-  const resetFilters = document.getElementById("reset-filters");
-  const summary = document.getElementById("filter-summary");
+  const $ = id => document.getElementById(id);
+  const dates = window.TeamTaskDates;
+  const form = $("task-form"), fields = $("task-fields"), titleInput = $("task-title");
+  const assignee = $("task-assignee"), submit = $("submit-task"), dialog = $("task-dialog");
+  const newTask = $("new-task"), search = $("shell-task-search"), panel = $("search-filter-panel");
+  const ownerFilter = $("filter-assignee"), statusFilter = $("filter-status"), groupsRoot = $("task-list");
+  const topBar = document.querySelector(".top-bar");
   const statuses = { todo: "예정", doing: "진행 중", done: "완료" };
   const priorities = { low: "낮음", medium: "보통", high: "높음" };
-
-  function notify(text, error = false) {
-    message.textContent = text;
-    message.classList.toggle("error", error);
-    message.hidden = false;
+  let editingId = null, baseline = "", returnFocusId = "new-task", submitting = false;
+  let openMenuState = null, suppressFilterOpen = false, midnightTimer;
+  const iconPaths = {
+    calendar: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 11h16"/>',
+    priority: '<path d="M6 21V3h11l-2 4 2 4H6"/>',
+    person: '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>'
+  };
+  function element(tag, className, text = "") {
+    const node = document.createElement(tag); node.className = className; node.textContent = text; return node;
   }
-  function element(tag, className, text) {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text;
+  function icon(kind) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    node.setAttribute("viewBox", "0 0 24 24"); node.setAttribute("aria-hidden", "true");
+    node.classList.add("property-icon"); node.innerHTML = iconPaths[kind]; // 개발자가 정의한 고정 SVG만 사용
     return node;
   }
+  // 이름 초성은 사이드바와 같은 규칙으로 표시합니다.
+  function initials(name) {
+    return Array.from(name).map(letter => {
+      const value = letter.charCodeAt(0) - 0xac00;
+      return value >= 0 && value <= 11171 ? "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor(value / 588)] : letter.toUpperCase();
+    }).slice(0, 3).join("");
+  }
+  function notify(text, error = false) {
+    const target = dialog.open && error ? $("modal-message") : $("page-message");
+    target.textContent = text; target.classList.toggle("error", error); target.hidden = false;
+  }
+  function focusId(id) {
+    const target = document.getElementById(id);
+    const fallback = !newTask.disabled ? newTask : $("retry-load");
+    (target && !target.disabled && target.getClientRects().length ? target : fallback).focus();
+  }
   function readInput() {
-    const value = name => form.elements.namedItem(name).value;
-    return {
-      title: value("title").trim(),
-      description: value("description").trim(),
-      assigneeId: value("assigneeId") || null,
-      dueDate: value("dueDate") || null,
-      priority: value("priority")
-    };
+    const value = key => form.elements.namedItem(key).value;
+    return { title: value("title").trim(), description: value("description").trim(), assigneeId: value("assigneeId") || null,
+      dueDate: value("dueDate") || null, priority: value("priority") };
   }
-  function resetEditor() {
-    editingId = null;
-    form.reset();
-    titleInput.setCustomValidity("");
-    heading.textContent = "새 할 일";
-    hint.textContent = "제목은 필수입니다. 나머지는 나중에 정해도 괜찮아요.";
-    button.textContent = "할 일 등록";
-    cancel.hidden = true;
-    baseline = JSON.stringify(readInput());
+  function options(select, members, filter = false) {
+    const selected = select.value;
+    select.replaceChildren(new Option(filter ? "전체 담당자" : "미지정", ""));
+    if (filter) select.add(new Option("미지정", "__unassigned__"));
+    members.forEach(member => select.add(new Option(member.name, member.id)));
+    if ([...select.options].some(option => option.value === selected)) select.value = selected;
+    else if (!filter && selected && dialog.open) {
+      select.add(new Option("삭제된 담당자 — 다시 선택해 주세요", selected)); select.value = selected;
+    }
   }
-  function startEditing(id) {
-    if (editingId === id) { titleInput.focus(); return; }
+  function closeFilters(focusSearch = false) {
+    panel.hidden = true; $("search-scrim").hidden = true; search.setAttribute("aria-expanded", "false");
+    if (focusSearch && !search.disabled) {
+      suppressFilterOpen = true; search.focus(); suppressFilterOpen = false;
+    }
+  }
+  function openFilters() {
+    if (search.disabled || dialog.open) return;
+    closeMenu(); panel.hidden = false; $("search-scrim").hidden = false; search.setAttribute("aria-expanded", "true");
+  }
+  function closeMenu(restore = false) {
+    if (!openMenuState) return;
+    const previous = openMenuState;
+    openMenuState = null; previous.menu.hidden = true; previous.trigger.setAttribute("aria-expanded", "false");
+    if (restore) previous.trigger.focus();
+  }
+  function openMenu(trigger, menu, last = false) {
+    if (openMenuState?.trigger === trigger) { closeMenu(true); return; }
+    closeMenu(); closeFilters();
+    openMenuState = { trigger, menu };
+    menu.hidden = false; trigger.setAttribute("aria-expanded", "true");
+    const items = menu.querySelectorAll('[role="menuitem"]');
+    items[last ? items.length - 1 : 0].focus();
+  }
+  function finishModal() {
+    dialog.close(); document.body.classList.remove("has-task-dialog"); focusId(returnFocusId);
+  }
+  function requestClose() {
+    if (submitting) return;
     if (JSON.stringify(readInput()) !== baseline &&
-        !window.confirm("작성 중인 내용이 있습니다. 버리고 선택한 할 일을 수정할까요?")) return;
+        !window.confirm("작성 중인 내용이 있습니다. 닫으면 입력한 내용이 사라집니다. 닫을까요?")) return;
+    finishModal();
+  }
+  function openModal(id = null, openerId = "new-task") {
     const result = TeamStore.getState();
     if (!result.ok) { notify(result.error, true); return; }
-    const task = result.data.tasks.find(row => row.id === id);
-    if (!task) { loadView(); notify("수정할 할 일을 찾을 수 없습니다.", true); return; }
-    editingId = id;
-    render(result.data);
-    for (const key of ["title", "description", "assigneeId", "dueDate", "priority"]) {
-      form.elements.namedItem(key).value = task[key] ?? "";
-    }
+    const task = id === null ? null : result.data.tasks.find(row => row.id === id);
+    if (id !== null && !task) { loadView(); notify("수정할 할 일을 찾을 수 없습니다.", true); return; }
+    closeMenu(); closeFilters(); returnFocusId = openerId; editingId = id;
+    form.reset(); options(assignee, result.data.members);
     titleInput.setCustomValidity("");
-    heading.textContent = "할 일 수정";
-    hint.textContent = "내용을 변경한 뒤 수정 저장을 누르세요. 진행 상태는 목록에서 변경할 수 있어요.";
-    button.textContent = "수정 저장";
-    cancel.hidden = false;
+    if (task) {
+      for (const key of ["title", "description", "assigneeId", "dueDate", "priority"]) form.elements.namedItem(key).value = task[key] ?? "";
+    }
+    $("form-heading").textContent = task ? "할 일 수정" : "새 할 일";
+    $("form-hint").textContent = task ? "내용을 변경한 뒤 수정 저장을 누르세요. 진행 상태는 목록에서 변경할 수 있어요." :
+      "제목은 필수입니다. 나머지는 나중에 정해도 괜찮아요.";
+    submit.textContent = task ? "수정 저장" : "할 일 등록";
+    $("cancel-edit").textContent = task ? "수정 취소" : "닫기";
+    $("modal-message").hidden = true; fields.disabled = false;
     baseline = JSON.stringify(readInput());
-    notify("‘" + task.title + "’ 할 일을 수정하고 있습니다.");
-    titleInput.focus();
+    dialog.showModal(); document.body.classList.add("has-task-dialog"); titleInput.focus();
+  }
+  function matchesFilters(task) {
+    const owner = ownerFilter.value;
+    return (!owner || (owner === "__unassigned__" ? task.assigneeId === null : task.assigneeId === owner)) &&
+      (!statusFilter.value || task.status === statusFilter.value) &&
+      task.title.toLocaleLowerCase("ko").includes(search.value.trim().toLocaleLowerCase("ko"));
+  }
+  function changeStatus(task, status, control) {
+    const focusedId = control.id;
+    control.disabled = true;
+    const result = TeamStore.updateTask(task.id, { status });
+    if (!result.ok) {
+      control.disabled = false;
+      if (control.matches("select")) control.value = task.status;
+      if (["NOT_FOUND", "INVALID_DATA", "UNSUPPORTED_VERSION", "READ_FAILED"].includes(result.code)) loadView();
+      notify(result.error + " 상태를 변경하지 못했습니다.", true); return;
+    }
+    if (loadView()) {
+      notify("‘" + result.data.title + "’ 상태를 ‘" + statuses[result.data.status] + "’(으)로 변경했습니다.");
+      focusId(focusedId);
+    } else notify("상태는 저장했지만 목록을 다시 읽지 못했습니다. 저장 데이터 다시 읽기를 눌러 주세요.", true);
+  }
+  function deleteTask(task) {
+    closeMenu(true);
+    if (!window.confirm("‘" + task.title + "’ 할 일을 삭제할까요? 삭제하면 되돌릴 수 없습니다.")) return;
+    const result = TeamStore.deleteTask(task.id);
+    if (!result.ok) {
+      if (["NOT_FOUND", "INVALID_DATA", "UNSUPPORTED_VERSION", "READ_FAILED"].includes(result.code)) loadView();
+      notify(result.error + " 삭제하지 못했습니다.", true); return;
+    }
+    if (loadView()) {
+      notify("‘" + task.title + "’ 할 일을 삭제했습니다.");
+      (groupsRoot.querySelector(".task-check") || newTask).focus();
+    } else notify("삭제는 저장했지만 목록을 다시 읽지 못했습니다. 저장 데이터 다시 읽기를 눌러 주세요.", true);
+  }
+  function taskRow(task, members, reference) {
+    const row = element("div", "task-item task-grid" + (task.status === "done" ? " is-complete" : ""));
+    row.setAttribute("role", "row"); row.dataset.taskId = task.id;
+    const nameCell = element("div", "task-name-cell"); nameCell.setAttribute("role", "cell");
+    const check = element("button", "task-check"); check.type = "button"; check.id = "check-" + task.id;
+    check.setAttribute("aria-pressed", String(task.status === "done"));
+    check.setAttribute("aria-label", task.title + (task.status === "done" ? " 예정으로 변경" : " 완료로 변경"));
+    const tick = element("span", "", "✓"); tick.setAttribute("aria-hidden", "true"); check.append(tick);
+    check.addEventListener("click", () => changeStatus(task, task.status === "done" ? "todo" : "done", check));
+    const title = element("span", "task-title", task.title); title.title = task.title;
+    nameCell.append(check, title);
+    if (task.description) nameCell.append(element("span", "sr-only", "상세 내용: " + task.description));
+    const dueCell = element("div", "task-due-cell"); dueCell.setAttribute("role", "cell");
+    dueCell.dataset.column = "마감일";
+    const due = element(task.dueDate ? "time" : "span", "task-due", dates.label(task.dueDate, reference));
+    if (task.dueDate) { due.dateTime = task.dueDate; due.title = task.dueDate; }
+    if ([reference, dates.addDays(reference, 1)].includes(task.dueDate)) due.classList.add("is-near");
+    dueCell.append(due);
+    const statusCell = element("div", "task-status-cell"); statusCell.setAttribute("role", "cell"); statusCell.dataset.column = "상태";
+    const status = element("select", "task-status-select status-pill status-" + task.status);
+    status.id = "task-status-" + task.id; status.setAttribute("aria-label", task.title + " 상태 변경");
+    Object.entries(statuses).forEach(([value, label]) => status.add(new Option(label, value)));
+    status.value = task.status;
+    status.addEventListener("change", () => { if (status.value !== task.status) changeStatus(task, status.value, status); });
+    statusCell.append(status);
+    const priorityCell = element("div", "task-priority-cell"); priorityCell.setAttribute("role", "cell"); priorityCell.dataset.column = "우선순위";
+    priorityCell.append(element("span", "badge priority-" + task.priority, priorities[task.priority]));
+    const memberCell = element("div", "task-member-cell"); memberCell.setAttribute("role", "cell"); memberCell.dataset.column = "담당자";
+    const member = members.get(task.assigneeId);
+    const avatar = element("span", "initial-avatar task-avatar", member ? initials(member.name) : "—");
+    avatar.title = member?.name || "미지정"; avatar.setAttribute("role", "img"); avatar.setAttribute("aria-label", avatar.title);
+    memberCell.append(avatar);
+    const actions = element("div", "task-actions"); actions.setAttribute("role", "cell");
+    const trigger = element("button", "icon-button task-menu-trigger", "⋮");
+    trigger.type = "button"; trigger.id = "task-menu-" + task.id;
+    trigger.setAttribute("aria-label", task.title + " 메뉴"); trigger.setAttribute("aria-haspopup", "menu");
+    trigger.setAttribute("aria-expanded", "false"); trigger.setAttribute("aria-controls", "menu-" + task.id);
+    const menu = element("div", "task-menu"); menu.id = "menu-" + task.id;
+    menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", task.title + " 작업"); menu.hidden = true;
+    const edit = element("button", "edit-task", "수정"); edit.type = "button"; edit.setAttribute("role", "menuitem"); edit.tabIndex = -1;
+    edit.addEventListener("click", () => openModal(task.id, trigger.id));
+    const remove = element("button", "delete-task", "삭제"); remove.type = "button"; remove.setAttribute("role", "menuitem"); remove.tabIndex = -1;
+    remove.addEventListener("click", () => deleteTask(task));
+    menu.append(edit, remove); actions.append(trigger, menu);
+    trigger.addEventListener("click", () => openMenu(trigger, menu));
+    trigger.addEventListener("keydown", event => {
+      if (["ArrowDown", "ArrowUp"].includes(event.key)) { event.preventDefault(); openMenu(trigger, menu, event.key === "ArrowUp"); }
+    });
+    menu.addEventListener("keydown", event => {
+      const items = [...menu.querySelectorAll('[role="menuitem"]')];
+      const index = items.indexOf(document.activeElement);
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeMenu(true); }
+      else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+        event.preventDefault();
+        const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 :
+          (index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        items[next].focus();
+      } else if (event.key === "Tab") {
+        event.preventDefault(); closeMenu();
+        const all = [...document.querySelectorAll('a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled)')]
+          .filter(el => el.getClientRects().length && !el.closest("[hidden]") && !el.closest("dialog"));
+        const at = all.indexOf(trigger); (all[at + (event.shiftKey ? -1 : 1)] || newTask).focus();
+      }
+    });
+    row.append(nameCell, dueCell, statusCell, priorityCell, memberCell, actions);
+    return row;
   }
   function render(state) {
-    const selected = assignee.value;
-    assignee.replaceChildren(new Option("미지정", ""));
-    state.members.forEach(member => assignee.add(new Option(member.name + (member.role ? " · " + member.role : ""), member.id)));
-    if (state.members.some(member => member.id === selected)) assignee.value = selected;
-    const selectedOwner = ownerFilter.value;
-    ownerFilter.replaceChildren(new Option("전체 담당자", ""), new Option("미지정", "__unassigned__"));
-    state.members.forEach(member => ownerFilter.add(new Option(member.name, member.id)));
-    if (["", "__unassigned__", ...state.members.map(member => member.id)].includes(selectedOwner)) {
-      ownerFilter.value = selectedOwner;
-    }
-    const names = new Map(state.members.map(member => [member.id, member.name]));
-    const tasks = state.tasks.filter(matchesFilters)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+    closeMenu();
+    options(ownerFilter, state.members, true);
+    if (dialog.open) options(assignee, state.members);
+    const reference = dates.today();
+    const members = new Map(state.members.map(member => [member.id, member]));
+    const visible = state.tasks.filter(matchesFilters).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
     const fragment = document.createDocumentFragment();
-    tasks.forEach(task => {
-      const item = element("li", "task-item" + (task.id === editingId ? " is-editing" : ""), "");
-      const badges = element("div", "badges", "");
-      badges.append(element("span", "badge status-" + task.status, statuses[task.status]),
-        element("span", "badge priority-" + task.priority, "우선순위 " + priorities[task.priority]));
-      item.append(badges, element("h3", "", task.title));
-      if (task.description) item.append(element("p", "task-description", task.description));
-      item.append(element("p", "task-meta", "담당자 " + (names.get(task.assigneeId) || "미지정") + " · 마감일 " + (task.dueDate || "미정")));
-      const controls = element("div", "task-status-control", "");
-      const select = document.createElement("select");
-      select.id = "task-status-" + task.id;
-      select.className = "task-status-select";
-      const label = element("label", "", "상태 변경");
-      label.htmlFor = select.id;
-      for (const [value, name] of Object.entries(statuses)) {
-        select.add(new Option(name, value));
+    for (const [key, label] of dates.groups) {
+      const tasks = visible.filter(task => dates.groupFor(task.dueDate, reference) === key);
+      if (!tasks.length) continue;
+      const card = element("section", "card task-group"); card.dataset.group = key;
+      card.setAttribute("aria-labelledby", "group-" + key);
+      const table = element("div", "task-table"); table.setAttribute("role", "table"); table.setAttribute("aria-label", label + " 할 일");
+      const head = element("div", "group-heading task-grid"); head.setAttribute("role", "row");
+      const nameHead = element("div", "group-title"); nameHead.setAttribute("role", "columnheader");
+      const heading = element("h2", "", label); heading.id = "group-" + key; nameHead.append(heading);
+      head.append(nameHead);
+      for (const text of ["마감일", "상태", "우선순위", "담당자", "작업"]) {
+        const cell = element("span", "column-heading" + (text === "작업" ? " sr-only" : ""), text);
+        cell.setAttribute("role", "columnheader"); head.append(cell);
       }
-      select.value = task.status;
-      select.addEventListener("change", () => {
-        const nextStatus = select.value;
-        if (nextStatus === task.status) return;
-        select.disabled = true;
-        const result = TeamStore.updateTask(task.id, { status: nextStatus });
-        if (!result.ok) {
-          select.value = task.status;
-          select.disabled = false;
-          if (["NOT_FOUND", "INVALID_DATA", "UNSUPPORTED_VERSION", "READ_FAILED"].includes(result.code)) loadView();
-          notify(result.error + " 상태를 변경하지 못했습니다.", true);
-          return;
-        }
-        // 저장 성공 후 최신 데이터를 읽어 배지와 선택값을 함께 갱신합니다.
-        if (loadView()) {
-          notify("‘" + result.data.title + "’ 상태를 ‘" + statuses[result.data.status] + "’(으)로 변경했습니다.");
-          (document.getElementById(select.id) || statusFilter).focus();
-        } else {
-          notify("상태는 저장했지만 목록을 다시 읽지 못했습니다. 저장 데이터 다시 읽기를 눌러 주세요.", true);
-        }
-      });
-      controls.append(label, select);
-      const edit = element("button", "secondary-button edit-task", task.id === editingId ? "수정 중" : "수정");
-      edit.type = "button";
-      edit.id = "edit-task-" + task.id;
-      edit.setAttribute("aria-label", task.title + " 수정");
-      edit.addEventListener("click", () => startEditing(task.id));
-      controls.append(edit);
-      const remove = element("button", "delete-task", "삭제");
-      remove.type = "button";
-      remove.setAttribute("aria-label", task.title + " 삭제");
-      remove.addEventListener("click", () => {
-        const editingThisTask = editingId === task.id;
-        const warning = editingThisTask ? "\n이 할 일을 수정 중인 입력 내용도 사라집니다." : "";
-        if (!window.confirm("‘" + task.title + "’ 할 일을 삭제할까요? 삭제하면 되돌릴 수 없습니다." + warning)) return;
-        remove.disabled = true;
-        const result = TeamStore.deleteTask(task.id);
-        if (!result.ok) {
-          remove.disabled = false;
-          if (["NOT_FOUND", "INVALID_DATA", "UNSUPPORTED_VERSION", "READ_FAILED"].includes(result.code)) loadView();
-          notify(result.error + " 삭제하지 못했습니다.", true);
-          return;
-        }
-        // 삭제가 저장된 경우에만 목록과 수정 폼을 갱신합니다.
-        if (editingThisTask) resetEditor();
-        if (loadView()) {
-          notify("‘" + task.title + "’ 할 일을 삭제했습니다.");
-          if (editingThisTask) titleInput.focus();
-          else (list.querySelector(".delete-task") || titleInput).focus();
-        } else {
-          notify("삭제는 저장했지만 목록을 다시 읽지 못했습니다. 저장 데이터 다시 읽기를 눌러 주세요.", true);
-        }
-      });
-      controls.append(remove);
-      item.append(controls);
-      fragment.append(item);
-    });
-    list.replaceChildren(fragment);
-    const filtered = ownerFilter.value !== "" || statusFilter.value !== "";
-    document.getElementById("task-count").textContent = filtered ? tasks.length + " / 전체 " + state.tasks.length + "개" : tasks.length + "개";
-    document.getElementById("empty-state").hidden = state.tasks.length > 0;
-    document.getElementById("no-filter-results").hidden = state.tasks.length === 0 || tasks.length > 0;
-    summary.hidden = false;
-    summary.textContent = ownerFilter.selectedOptions[0].textContent + " · " + statusFilter.selectedOptions[0].textContent +
-      " — 전체 " + state.tasks.length + "개 중 " + tasks.length + "개 표시";
-  }
-  // 원본 배열과 저장 데이터는 유지하고 화면에 보여 줄 항목만 고릅니다.
-  function matchesFilters(task) {
-    const ownerMatches = ownerFilter.value === "" ||
-      (ownerFilter.value === "__unassigned__" ? task.assigneeId === null : task.assigneeId === ownerFilter.value);
-    return ownerMatches && (statusFilter.value === "" || task.status === statusFilter.value);
+      const body = element("div", "task-rows"); body.setAttribute("role", "rowgroup");
+      tasks.forEach(task => body.append(taskRow(task, members, reference)));
+      table.append(head, body); card.append(table); fragment.append(card);
+    }
+    groupsRoot.replaceChildren(fragment);
+    $("empty-state").hidden = state.tasks.length > 0;
+    $("no-filter-results").hidden = !state.tasks.length || visible.length > 0;
+    const filtered = ownerFilter.value || statusFilter.value || search.value.trim();
+    $("task-count").textContent = filtered ? visible.length + " / 전체 " + state.tasks.length + "개" : visible.length + "개";
+    const countText = "전체 " + state.tasks.length + "개 중 " + visible.length + "개 표시";
+    $("filter-summary").textContent = ownerFilter.selectedOptions[0].textContent + " · " +
+      statusFilter.selectedOptions[0].textContent + (search.value.trim() ? " · 제목: " + search.value.trim() : "") + " — " + countText;
+    $("panel-count").textContent = countText;
+    $("filter-summary").hidden = false;
   }
   function loadView() {
-    const result = window.TeamStore ? TeamStore.getState() :
-      { ok: false, error: "저장 기능 파일을 불러오지 못했습니다. 페이지를 새로고침해 주세요." };
-    fields.disabled = !result.ok;
-    filterFields.disabled = !result.ok;
-    retry.hidden = result.ok;
-    if (!result.ok) {
-      list.replaceChildren();
-      document.getElementById("empty-state").hidden = true;
-      document.getElementById("no-filter-results").hidden = true;
-      summary.hidden = true;
-      document.getElementById("task-count").textContent = "조회 불가";
-      notify(result.error, true);
+    const result = window.TeamStore?.getState();
+    const ok = !!result?.ok;
+    newTask.disabled = !ok; search.disabled = !ok; $("filter-fields").disabled = !ok;
+    if (dialog.open) fields.disabled = !ok;
+    $("retry-load").hidden = ok;
+    if (!ok) {
+      closeMenu(); closeFilters(); groupsRoot.replaceChildren();
+      $("empty-state").hidden = true; $("no-filter-results").hidden = true; $("filter-summary").hidden = true;
+      $("task-count").textContent = "조회 불가";
+      notify(result?.error || "저장 기능 파일을 불러오지 못했습니다. 페이지를 새로고침해 주세요.", true);
       return false;
     }
-    render(result.data);
-    return true;
+    render(result.data); return true;
   }
+  newTask.addEventListener("click", () => openModal());
+  $("close-task-dialog").addEventListener("click", requestClose);
+  $("cancel-edit").addEventListener("click", requestClose);
+  dialog.addEventListener("cancel", event => { event.preventDefault(); requestClose(); });
+  dialog.addEventListener("click", event => {
+    const rect = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) requestClose();
+  });
+  dialog.addEventListener("keydown", event => {
+    if (event.key !== "Tab") return;
+    const controls = [...dialog.querySelectorAll('button,input,select,textarea,[tabindex="0"]')]
+      .filter(el => !el.matches(":disabled") && el.getClientRects().length);
+    const first = controls[0], last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
   titleInput.addEventListener("input", () => titleInput.setCustomValidity(""));
   form.addEventListener("submit", event => {
     event.preventDefault();
     if (submitting || fields.disabled) return;
     titleInput.setCustomValidity(titleInput.value.trim() ? "" : "할 일 제목을 입력해 주세요.");
     if (!form.reportValidity()) return;
-    const input = readInput();
-    const wasEditing = editingId !== null;
-    submitting = true;
-    button.disabled = true;
-    button.textContent = "저장 중…";
+    const wasEditing = editingId !== null, input = readInput();
+    submitting = true; submit.disabled = true; submit.textContent = "저장 중…";
     try {
-      // 수정할 때는 내용 필드만 보내므로 기존 상태·ID·생성 시각이 유지됩니다.
       const result = wasEditing ? TeamStore.updateTask(editingId, input) : TeamStore.addTask(input);
-      if (!result.ok) {
-        notify(result.error + " 입력한 내용은 그대로 남아 있습니다.", true);
-        message.focus();
-        return;
-      }
-      resetEditor();
+      if (!result.ok) { notify(result.error + " 입력한 내용은 그대로 남아 있습니다.", true); $("modal-message").focus(); return; }
+      finishModal();
       if (loadView()) {
-        const hiddenNotice = matchesFilters(result.data) ? "" : " 현재 필터 조건에 맞지 않아 목록에는 표시되지 않습니다.";
-        notify("‘" + result.data.title + "’ 할 일을 " + (wasEditing ? "수정했습니다." : "등록했습니다.") + hiddenNotice);
-        titleInput.focus();
-      } else {
-        notify("저장은 완료했지만 목록을 다시 읽지 못했습니다. 저장 데이터 다시 읽기를 눌러 주세요.", true);
-      }
+        const hidden = matchesFilters(result.data) ? "" : " 현재 필터 조건에 맞지 않아 목록에는 표시되지 않습니다.";
+        notify("‘" + result.data.title + "’ 할 일을 " + (wasEditing ? "수정했습니다." : "등록했습니다.") + hidden);
+        focusId(returnFocusId);
+      } else notify("저장은 완료했지만 목록을 다시 읽지 못했습니다. 저장 데이터 다시 읽기를 눌러 주세요.", true);
     } finally {
-      submitting = false;
-      button.disabled = false;
-      button.textContent = editingId === null ? "할 일 등록" : "수정 저장";
+      submitting = false; submit.disabled = false; submit.textContent = wasEditing ? "수정 저장" : "할 일 등록";
     }
   });
-  retry.addEventListener("click", () => {
-    if (loadView()) notify("저장 데이터를 다시 읽었습니다.");
+  search.addEventListener("focus", () => { if (!suppressFilterOpen) openFilters(); });
+  search.addEventListener("click", openFilters);
+  search.addEventListener("input", () => { openFilters(); loadView(); });
+  ownerFilter.addEventListener("change", loadView); statusFilter.addEventListener("change", loadView);
+  $("reset-filters").addEventListener("click", () => {
+    search.value = ""; ownerFilter.value = ""; statusFilter.value = ""; loadView();
   });
-  ownerFilter.addEventListener("change", loadView);
-  statusFilter.addEventListener("change", loadView);
-  resetFilters.addEventListener("click", () => {
-    ownerFilter.value = "";
-    statusFilter.value = "";
-    loadView();
+  $("close-filters").addEventListener("click", () => closeFilters(true));
+  topBar.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !panel.hidden) { event.preventDefault(); closeFilters(true); }
   });
-  cancel.addEventListener("click", () => {
-    const previousId = editingId;
-    resetEditor();
-    if (loadView()) {
-      notify("수정을 취소했습니다. 저장된 내용은 변경되지 않았습니다.");
-      document.getElementById("edit-task-" + previousId)?.focus();
-    }
+  $("search-scrim").addEventListener("pointerdown", () => { closeFilters(); search.blur(); });
+  document.addEventListener("pointerdown", event => {
+    if (openMenuState && !openMenuState.trigger.parentElement.contains(event.target)) closeMenu();
   });
-  // 다른 탭의 변경을 읽어 화면을 갱신합니다. 동시 쓰기 충돌까지 해결하지는 않습니다.
+  document.addEventListener("focusin", event => {
+    if (openMenuState && !openMenuState.trigger.parentElement.contains(event.target)) closeMenu();
+    if (!panel.hidden && !topBar.contains(event.target)) closeFilters();
+  });
+  $("retry-load").addEventListener("click", () => { if (loadView()) notify("저장 데이터를 다시 읽었습니다."); });
   window.addEventListener("storage", event => {
     if (event.key === null || event.key === window.TeamStore?.STORAGE_KEY) loadView();
   });
-  loadView();
-  baseline = JSON.stringify(readInput());
+  function scheduleMidnight() {
+    clearTimeout(midnightTimer);
+    const next = dates.dayNumber(dates.addDays(dates.today(), 1)) - 9 * 3600000;
+    midnightTimer = setTimeout(() => { loadView(); scheduleMidnight(); }, Math.max(100, next - Date.now() + 50));
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadView(); scheduleMidnight(); } });
+  // 속성 아이콘은 개발자가 정의한 고정 SVG로 표시합니다.
+  const labels = dialog.querySelectorAll(".property-row label > span");
+  ["calendar", "priority", "person"].forEach((kind, i) => labels[i].replaceWith(icon(kind)));
+  const ready = loadView(); scheduleMidnight();
+  if (ready && (new URLSearchParams(location.search).get("action") === "new" || location.hash === "#task-title")) openModal();
 })();
