@@ -36,8 +36,9 @@
   <header class="top-bar" aria-label="할 일 도구">
     <div class="shell-search">
       <label class="sr-only" for="shell-task-search">할 일 검색</label>
-      <input id="shell-task-search" type="search" placeholder="할 일 검색" autocomplete="off" aria-controls="search-filter-panel" aria-expanded="false" disabled>
+      <input id="shell-task-search" type="search" placeholder="할 일 검색" autocomplete="off" aria-describedby="search-keyboard-hint" aria-controls="search-filter-panel" aria-expanded="false" disabled>
     </div>
+    <p id="search-keyboard-hint" class="sr-only">검색 결과는 위아래 방향키로 이동하고 Enter로 목록 위치를 확인합니다. Escape로 패널을 닫습니다.</p>
     <button id="new-task" class="shell-new-task" type="button" disabled><span class="shell-plus" aria-hidden="true">+</span>새 할 일</button>
     <section id="search-filter-panel" class="search-filter-panel" aria-labelledby="filter-panel-heading" hidden>
       <div class="filter-panel-heading">
@@ -46,13 +47,22 @@
       </div>
       <fieldset id="filter-fields" class="filter-chips">
         <legend class="sr-only">할 일 목록 필터</legend>
-        <label class="filter-chip" for="filter-assignee"><span>담당자</span>
+        <label class="filter-chip" for="filter-assignee"><span data-filter-icon="person" aria-hidden="true"></span><span class="sr-only">담당자</span>
           <select id="filter-assignee"><option value="">전체 담당자</option><option value="__unassigned__">미지정</option></select>
         </label>
-        <label class="filter-chip" for="filter-status"><span>상태</span>
+        <label class="filter-chip" for="filter-status"><span data-filter-icon="status" aria-hidden="true"></span><span class="sr-only">상태</span>
           <select id="filter-status"><option value="">전체 상태</option><option value="todo">예정</option><option value="doing">진행 중</option><option value="done">완료</option></select>
         </label>
+        <label class="filter-chip" for="filter-priority"><span data-filter-icon="priority" aria-hidden="true"></span><span class="sr-only">우선순위</span>
+          <select id="filter-priority"><option value="">전체 우선순위</option><option value="low">낮음</option><option value="medium">보통</option><option value="high">높음</option></select>
+        </label>
       </fieldset>
+      <section id="search-results-section" class="search-results-section" aria-labelledby="search-results-heading" hidden>
+        <h3 id="search-results-heading">할 일</h3>
+        <p id="search-results-count" class="sr-only" role="status" aria-live="polite"></p>
+        <ul id="search-results" class="search-results" aria-label="일치하는 할 일"></ul>
+        <p id="search-no-results" class="search-no-results" hidden>일치하는 할 일이 없어요</p>
+      </section>
       <div class="filter-panel-footer">
         <button id="reset-filters" class="text-button" type="button">조건 초기화</button>
         <p id="panel-count" aria-live="polite"></p>

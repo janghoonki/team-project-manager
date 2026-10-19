@@ -1,7 +1,7 @@
 # UI 보정 및 4단계 구현
 
 작업 브랜치: codex/organizo-shell. main은 수정하지 않습니다.
-이 문서는 docs/design-task-stage23.md 이후의 변경을 설명합니다. 이전 문서의 화살표 있는 select·모달 취소 버튼 설명은 이 단계에서 대체됩니다.
+이 문서는 docs/design-task-stage23.md 이후의 변경을 설명합니다. 이전 문서의 화살표 있는 select·모달 취소 버튼 설명은 이 단계에서 대체됩니다. 이후 검색 결과·우선순위 필터·1px 포커스 링 보완은 docs/design-filter-panel.md를 따릅니다.
 
 ## 할 일 UI
 - 상태 select의 화살표·테두리를 제거하고 21px 높이의 평평한 pill로 표시합니다. 예정 회색 / 진행 중 노랑 / 완료 크림. native select·키보드 변경은 유지합니다.

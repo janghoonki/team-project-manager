@@ -6,16 +6,17 @@
   const form = $("task-form"), fields = $("task-fields"), titleInput = $("task-title");
   const assignee = $("task-assignee"), submit = $("submit-task"), dialog = $("task-dialog");
   const newTask = $("new-task"), search = $("shell-task-search"), panel = $("search-filter-panel");
-  const ownerFilter = $("filter-assignee"), statusFilter = $("filter-status"), groupsRoot = $("task-list");
+  const ownerFilter = $("filter-assignee"), statusFilter = $("filter-status"), priorityFilter = $("filter-priority"), groupsRoot = $("task-list");
   const topBar = document.querySelector(".top-bar");
   const statuses = { todo: "예정", doing: "진행 중", done: "완료" };
   const priorities = { low: "낮음", medium: "보통", high: "높음" };
   let editingId = null, baseline = "", returnFocusId = "new-task", submitting = false;
-  let openMenuState = null, suppressFilterOpen = false, midnightTimer;
+  let openMenuState = null, suppressFilterOpen = false, midnightTimer, highlightTimer;
   const iconPaths = {
     calendar: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 11h16"/>',
     priority: '<path d="M6 21V3h11l-2 4 2 4H6"/>',
-    person: '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>'
+    person: '<circle cx="12" cy="7" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>',
+    status: '<path d="m3 6 2 2 3-4m3 2h10M3 13l2 2 3-4m3 2h10M3 20l2 2 3-4m3 2h10"/>'
   };
   function element(tag, className, text = "") {
     const node = document.createElement(tag); node.className = className; node.textContent = text; return node;
@@ -88,7 +89,13 @@
   }
   function openFilters() {
     if (search.disabled || dialog.open) return;
+    const wasHidden = panel.hidden;
     closeMenu(); panel.hidden = false; $("search-scrim").hidden = false; search.setAttribute("aria-expanded", "true");
+    if (wasHidden) panel.scrollTop = 0;
+    fitFilterPanel();
+  }
+  function fitFilterPanel() {
+    if (!panel.hidden) panel.style.maxHeight = Math.max(120, window.innerHeight - panel.getBoundingClientRect().top - 16) + "px";
   }
   function closeMenu(restore = false) {
     if (!openMenuState) return;
@@ -137,7 +144,48 @@
     const owner = ownerFilter.value;
     return (!owner || (owner === "__unassigned__" ? task.assigneeId === null : task.assigneeId === owner)) &&
       (!statusFilter.value || task.status === statusFilter.value) &&
+      (!priorityFilter.value || task.priority === priorityFilter.value) &&
       task.title.toLocaleLowerCase("ko").includes(search.value.trim().toLocaleLowerCase("ko"));
+  }
+  function jumpToTask(id) {
+    // 패널과 본문은 같은 필터 결과를 사용하므로 대상 행도 본문에 표시됩니다.
+    const row = [...groupsRoot.querySelectorAll(".task-item")].find(item => item.dataset.taskId === id);
+    closeFilters();
+    if (!row) { search.focus(); return; }
+    clearTimeout(highlightTimer);
+    groupsRoot.querySelectorAll(".is-search-target").forEach(item => item.classList.remove("is-search-target"));
+    row.classList.add("is-search-target");
+    row.tabIndex = -1; row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    highlightTimer = setTimeout(() => row.classList.remove("is-search-target"), 2500);
+  }
+  function renderSearchResults(tasks, members, reference) {
+    const root = $("search-results"), previous = document.activeElement?.dataset.searchTaskId;
+    $("search-results-section").hidden = !search.value.trim();
+    root.replaceChildren();
+    $("search-no-results").hidden = tasks.length > 0;
+    $("search-results-count").textContent = "일치하는 할 일 " + tasks.length + "개";
+    if (!search.value.trim()) return;
+    tasks.forEach(task => {
+      const item = element("li", "search-result");
+      const button = element("button", "search-result-button"); button.type = "button";
+      button.dataset.searchTaskId = task.id;
+      const check = element("span", "result-check" + (task.status === "done" ? " is-complete" : ""), task.status === "done" ? "✓" : "");
+      check.setAttribute("aria-hidden", "true");
+      const text = element("span", "result-text");
+      text.append(element("span", "result-title", task.title),
+        element("span", "result-detail", (members.get(task.assigneeId)?.name || "미지정") + " · " + (task.dueDate ? dates.label(task.dueDate, reference) : "마감일 없음")));
+      const name = task.title + " · " + (members.get(task.assigneeId)?.name || "미지정") + " · " + (task.dueDate || "마감일 없음") +
+        (task.status === "done" ? " · 완료" : "") + " · 목록으로 이동";
+      button.setAttribute("aria-label", name);
+      button.append(check, text); button.addEventListener("click", () => jumpToTask(task.id));
+      item.append(button); root.append(item);
+    });
+    if (previous) {
+      const next = [...root.querySelectorAll("button")].find(button => button.dataset.searchTaskId === previous);
+      if (next) next.focus({ preventScroll: true });
+      else { suppressFilterOpen = true; search.focus({ preventScroll: true }); suppressFilterOpen = false; }
+    }
   }
   function changeStatus(task, status, control) {
     const focusedId = control.id;
@@ -261,13 +309,15 @@
       table.append(head, body); card.append(table); fragment.append(card);
     }
     groupsRoot.replaceChildren(fragment);
+    renderSearchResults(visible, members, reference);
     $("empty-state").hidden = state.tasks.length > 0;
     $("no-filter-results").hidden = !state.tasks.length || visible.length > 0;
-    const filtered = ownerFilter.value || statusFilter.value || search.value.trim();
+    const filtered = ownerFilter.value || statusFilter.value || priorityFilter.value || search.value.trim();
     $("task-count").textContent = filtered ? visible.length + " / 전체 " + state.tasks.length + "개" : visible.length + "개";
     const countText = "전체 " + state.tasks.length + "개 중 " + visible.length + "개 표시";
     $("filter-summary").textContent = ownerFilter.selectedOptions[0].textContent + " · " +
-      statusFilter.selectedOptions[0].textContent + (search.value.trim() ? " · 제목: " + search.value.trim() : "") + " — " + countText;
+      statusFilter.selectedOptions[0].textContent + " · " + priorityFilter.selectedOptions[0].textContent +
+      (search.value.trim() ? " · 제목: " + search.value.trim() : "") + " — " + countText;
     $("panel-count").textContent = countText;
     $("filter-summary").hidden = false;
   }
@@ -278,7 +328,7 @@
     if (dialog.open) fields.disabled = !ok;
     $("retry-load").hidden = ok;
     if (!ok) {
-      closeMenu(); closeFilters(); groupsRoot.replaceChildren();
+      closeMenu(); closeFilters(); groupsRoot.replaceChildren(); $("search-results").replaceChildren(); $("search-results-section").hidden = true;
       $("empty-state").hidden = true; $("no-filter-results").hidden = true; $("filter-summary").hidden = true;
       $("task-count").textContent = "조회 불가";
       notify(result?.error || "저장 기능 파일을 불러오지 못했습니다. 페이지를 새로고침해 주세요.", true);
@@ -329,15 +379,29 @@
   search.addEventListener("focus", () => { if (!suppressFilterOpen) openFilters(); });
   search.addEventListener("click", openFilters);
   search.addEventListener("input", () => { openFilters(); loadView(); });
-  ownerFilter.addEventListener("change", loadView); statusFilter.addEventListener("change", loadView);
+  ownerFilter.addEventListener("change", loadView); statusFilter.addEventListener("change", loadView); priorityFilter.addEventListener("change", loadView);
   $("reset-filters").addEventListener("click", () => {
-    search.value = ""; ownerFilter.value = ""; statusFilter.value = ""; loadView();
+    search.value = ""; ownerFilter.value = ""; statusFilter.value = ""; priorityFilter.value = ""; loadView();
   });
   $("close-filters").addEventListener("click", () => closeFilters(true));
   topBar.addEventListener("keydown", event => {
     if (event.key === "Escape" && !panel.hidden) { event.preventDefault(); closeFilters(true); }
+    if (event.isComposing || event.keyCode === 229) return;
+    const results = [...$("search-results").querySelectorAll("button")];
+    const index = results.indexOf(document.activeElement), fromSearch = event.target === search;
+    if (!search.value.trim() || (!fromSearch && index < 0)) return;
+    if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+      event.preventDefault(); openFilters();
+      if (!results.length) return;
+      const next = index < 0 ? (event.key === "ArrowDown" ? 0 : results.length - 1) :
+        (index + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length;
+      results[next].focus();
+    } else if (event.key === "Enter" && fromSearch && !panel.hidden && results.length) {
+      event.preventDefault(); jumpToTask(results[0].dataset.searchTaskId);
+    }
   });
   $("search-scrim").addEventListener("pointerdown", () => { closeFilters(); search.blur(); });
+  window.addEventListener("resize", fitFilterPanel);
   document.addEventListener("pointerdown", event => {
     if (openMenuState && !openMenuState.trigger.parentElement.contains(event.target)) closeMenu();
   });
@@ -358,6 +422,7 @@
   // 속성 아이콘은 개발자가 정의한 고정 SVG로 표시합니다.
   const labels = dialog.querySelectorAll(".property-label > span");
   ["calendar", "priority", "person"].forEach((kind, i) => labels[i].replaceWith(icon(kind)));
+  panel.querySelectorAll("[data-filter-icon]").forEach(placeholder => placeholder.replaceWith(icon(placeholder.dataset.filterIcon)));
   const ready = loadView(); scheduleMidnight();
   const query = new URLSearchParams(location.search);
   if (ready && query.has("q")) { search.value = query.get("q"); loadView(); }

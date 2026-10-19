@@ -57,13 +57,14 @@
 .page-tasks .secondary-button { background: transparent; border-color: #a59e93; }
 .page-tasks :is(button,input,select,textarea):focus-visible { outline: 3px solid var(--task-text); outline-offset: 3px; }
 .page-tasks :is(button,select):disabled { cursor: not-allowed; opacity: .6; }
-.page-tasks .search-filter-panel { position: absolute; top: calc(100% + 10px); left: 12px; z-index: 50; width: 488px; max-width: calc(100% - 24px); padding: 24px; border: 1px solid var(--task-border); border-radius: 18px; background: #fff; }
+.page-tasks .search-filter-panel { position: absolute; top: calc(100% + 10px); left: 12px; z-index: 50; width: 488px; max-width: calc(100% - 24px); max-height: calc(100svh - 148px); overflow-y: auto; overscroll-behavior: contain; padding: 24px; border: 1px solid var(--task-border); border-radius: 18px; background: #fff; }
 .page-tasks .filter-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .page-tasks .filter-panel-heading h2 { font-size: 14px; margin: 0; }
 .page-tasks .filter-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.page-tasks .filter-chip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; min-height: 31px; padding: 3px 10px; border: 1px solid #777168; border-radius: 999px; font-size: 12px; }
+.page-tasks .filter-chip { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; min-height: 29px; padding: 3px 8px; border: 1px solid #777168; border-radius: 999px; font-size: 12px; }
 .page-tasks .filter-chip > span { white-space: nowrap; }
-.page-tasks .filter-chip select { min-width: 0; max-width: 175px; padding: 3px 0; border: 0; background: transparent; color: var(--task-text); font-size: 12px; }
+.page-tasks .filter-chip .property-icon { width: 14px; height: 14px; flex-basis: 14px; }
+.page-tasks .filter-chip select { min-width: 0; max-width: 110px; padding: 3px 0; border: 0; background: transparent; color: var(--task-text); font-size: 12px; }
 .page-tasks .filter-panel-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--task-border); }
 .page-tasks .text-button { padding: 3px 0; border: 0; background: none; color: var(--task-text); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .page-tasks #panel-count { margin: 0; color: var(--task-muted); font-size: 11px; }
@@ -82,7 +83,7 @@ body.has-task-dialog { overflow: hidden; }
 .page-tasks .property-row { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: start; min-height: 48px; gap: 12px; padding-block: 6px; }
 .page-tasks .property-label { display: flex; align-items: center; gap: 12px; min-height: 28px; font-size: 12px; }
 .page-tasks .property-icon { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.page-tasks #task-title:focus-visible { outline: 2px solid var(--task-text); outline-offset: 2px; border-radius: 8px; }
+.page-tasks #task-title:focus-visible { outline: 1px solid #8a8478; outline-offset: 2px; border-radius: 8px; }
 .page-tasks .task-dialog .property-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 7px; min-width: 0; }
 .page-tasks .choice-chip { position: relative; display: inline-flex; max-width: 100%; cursor: pointer; }
 .page-tasks .choice-chip span, .page-tasks .date-chip { display: inline-flex; justify-content: center; align-items: center; min-height: 28px; padding: 3px 11px; border: 1px solid #8e887f; border-radius: 999px; background: transparent; color: var(--task-text); font-size: 11px; line-height: 1.5; }
@@ -123,4 +124,27 @@ body.has-task-dialog { overflow: hidden; }
   .page-tasks .modal-body { padding-inline: 20px; }
   .page-tasks .modal-footer { padding-inline: 20px; }
   .page-tasks .property-row { grid-template-columns: 82px minmax(0, 1fr); gap: 10px; }
+}
+
+/* 검색 결과는 실제 버튼 목록: Tab과 방향키로 모두 조작할 수 있습니다. */
+.page-tasks .search-results-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--task-border); }
+.page-tasks .search-results-section h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.page-tasks .search-results { list-style: none; margin: 0 -8px; padding: 0; max-height: 228px; overflow-y: auto; overscroll-behavior: contain; }
+.page-tasks .search-result-button { width: 100%; display: flex; align-items: flex-start; gap: 12px; min-height: 60px; padding: 9px 8px; text-align: left; border: 0; border-radius: 8px; background: transparent; color: var(--task-text); cursor: pointer; }
+.page-tasks .search-result-button:hover, .page-tasks .search-result-button:focus-visible { background: var(--task-active); }
+.page-tasks .search-result-button:focus-visible { outline: 2px solid var(--task-text); outline-offset: -2px; }
+.page-tasks .result-check { flex: 0 0 20px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; border: 1px solid #7e7970; border-radius: 50%; background: #efeeea; font-size: 14px; }
+.page-tasks .result-check.is-complete { background: var(--task-accent); border-color: var(--task-text); }
+.page-tasks .result-text { display: grid; gap: 2px; min-width: 0; }
+.page-tasks .result-title { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.page-tasks .result-detail { font-size: 11px; color: var(--task-muted); line-height: 1.5; overflow-wrap: anywhere; }
+.page-tasks .search-no-results { margin: 12px 0 0; color: var(--task-muted); font-size: 12px; }
+.page-tasks .task-item.is-search-target { background: var(--task-active); box-shadow: inset 4px 0 var(--task-accent); }
+.page-tasks .task-item:focus-visible { outline: 2px solid var(--task-text); outline-offset: -2px; border-radius: 8px; }
+@media (max-width: 768px) {
+  .page-tasks .search-filter-panel { max-height: calc(100svh - 32px); }
+  .page-tasks .filter-chips { gap: 8px; }
+  .page-tasks .filter-chip { font-size: 11px; }
+  .page-tasks .filter-chip select { font-size: 11px; }
+  .page-tasks .search-results { max-height: 210px; }
 }

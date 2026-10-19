@@ -306,7 +306,7 @@ const server = http.createServer((request, response) => {
       await p.locator("#task-title").fill("칩 입력 확인"); await p.locator("#task-title").focus();
       await p.keyboard.press("Tab"); await p.keyboard.press("Shift+Tab");
       const style = await p.locator("#task-title").evaluate(el => ({ width: getComputedStyle(el).outlineWidth, radius: getComputedStyle(el).borderRadius }));
-      assert.deepEqual(style, { width: "2px", radius: "8px" });
+      assert.deepEqual(style, { width: "1px", radius: "8px" });
       assert.equal(await p.locator(".modal-footer button").count(), 1);
       await p.locator("#submit-task").click();
       const task = await p.evaluate(() => TeamStore.getTasks().data[0]);
@@ -382,6 +382,95 @@ const server = http.createServer((request, response) => {
         await p.waitForURL("**/tasks.html?q=**");
         assert.equal(await p.locator("#shell-task-search").inputValue(), "한국어 검색 & 검토");
       }
+      await fresh.close();
+    });
+    await check("검색 결과 제목·보조 정보·완료 체크·우선순위 AND 필터·빈 결과·원본 보존", async () => {
+      const fresh = await browser.newContext(), p = await fresh.newPage();
+      await p.clock.setFixedTime(new Date("2026-10-19T03:00:00Z")); await p.goto(url + "/tasks.html");
+      await p.evaluate(() => {
+        for (const input of [
+          { title: "검색 완료 업무", assigneeId: "member-a", dueDate: "2026-10-19", status: "done", priority: "high" },
+          { title: "검색 진행 업무", assigneeId: "member-b", dueDate: "2026-10-20", status: "doing", priority: "medium" },
+          { title: "검색 미지정 업무", assigneeId: null, dueDate: null, priority: "low" },
+          { title: "다른 제목", assigneeId: "member-a", dueDate: "2026-10-21", priority: "high" }
+        ]) { const r = TeamStore.addTask(input); if (!r.ok) throw Error(r.error); }
+      }); await p.reload();
+      const before = await p.evaluate(key => localStorage.getItem(key), KEY);
+      await p.locator("#shell-task-search").click();
+      assert.equal(await p.locator("#search-results-section").isVisible(), false);
+      assert.equal(await p.locator(".filter-chip .property-icon").count(), 3);
+      await p.locator("#shell-task-search").fill("  검색  ");
+      assert.equal(await p.locator("#search-results-section").isVisible(), true);
+      assert.equal(await p.locator(".search-result-button").count(), 3);
+      assert.equal(await p.locator(".search-result .result-check.is-complete").count(), 1);
+      assert.match(await p.getByRole("button", { name: /검색 완료 업무.*목록으로 이동/ }).innerText(), /이해담 · 오늘/);
+      assert.match(await p.getByRole("button", { name: /검색 미지정 업무.*목록으로 이동/ }).innerText(), /미지정 · 마감일 없음/);
+      await p.locator("#filter-priority").selectOption("high");
+      await p.locator("#filter-assignee").selectOption("member-a"); await p.locator("#filter-status").selectOption("done");
+      assert.equal(await p.locator(".search-result-button").count(), 1); assert.equal(await p.locator(".task-item").count(), 1);
+      await p.locator("#filter-priority").selectOption("low");
+      assert.equal(await p.locator(".search-result-button").count(), 0);
+      assert.equal(await p.locator("#search-no-results").textContent(), "일치하는 할 일이 없어요");
+      assert.equal(await p.locator("#search-no-results").isVisible(), true);
+      await p.locator("#reset-filters").click();
+      assert.equal(await p.locator("#filter-priority").inputValue(), "");
+      assert.equal(await p.locator("#search-results-section").isVisible(), false); assert.equal(await p.locator(".task-item").count(), 4);
+      await p.locator("#shell-task-search").fill("검색 완료");
+      const targetId = await p.locator(".search-result-button").getAttribute("data-search-task-id");
+      await p.locator(".search-result-button").click();
+      assert.equal(await p.locator("#search-filter-panel").isVisible(), false);
+      assert.equal(await p.locator(".is-search-target").getAttribute("data-task-id"), targetId);
+      assert.equal(await p.locator(".is-search-target").evaluate(el => el === document.activeElement), true);
+      assert.equal(await p.evaluate(key => localStorage.getItem(key), KEY), before);
+      await fresh.close();
+    });
+    await check("검색 결과 방향키 순환·Enter 이동·Escape 닫기·빈 결과·한글 조합", async () => {
+      const fresh = await browser.newContext(), p = await fresh.newPage(); await p.goto(url + "/tasks.html");
+      await p.evaluate(() => {
+        TeamStore.addTask({ title: "키보드 확인 하나" }); TeamStore.addTask({ title: "키보드 확인 둘" });
+      }); await p.reload(); await p.locator("#shell-task-search").fill("키보드");
+      const ids = await p.locator(".search-result-button").evaluateAll(nodes => nodes.map(el => el.dataset.searchTaskId));
+      const activeId = () => p.evaluate(() => document.activeElement.dataset.searchTaskId);
+      await p.locator("#shell-task-search").press("ArrowDown"); assert.equal(await activeId(), ids[0]);
+      await p.keyboard.press("ArrowDown"); assert.equal(await activeId(), ids[1]);
+      await p.keyboard.press("ArrowDown"); assert.equal(await activeId(), ids[0]);
+      await p.keyboard.press("ArrowUp"); assert.equal(await activeId(), ids[1]);
+      await p.keyboard.press("Escape"); assert.equal(await p.locator("#search-filter-panel").isVisible(), false);
+      assert.equal(await p.locator("#shell-task-search").evaluate(el => el === document.activeElement), true);
+      await p.locator("#shell-task-search").press("ArrowUp"); assert.equal(await activeId(), ids[1]);
+      await p.keyboard.press("Enter"); assert.equal(await p.locator(".is-search-target").getAttribute("data-task-id"), ids[1]);
+      await p.locator("#shell-task-search").click(); await p.locator("#shell-task-search").press("Enter");
+      assert.equal(await p.locator(".is-search-target").getAttribute("data-task-id"), ids[0]);
+      await p.locator("#shell-task-search").fill("없는 검색어"); await p.locator("#shell-task-search").press("ArrowDown");
+      assert.equal(await p.locator("#shell-task-search").evaluate(el => el === document.activeElement), true);
+      await p.locator("#shell-task-search").press("Enter"); assert.equal(await p.locator("#search-filter-panel").isVisible(), true);
+      await p.locator("#shell-task-search").fill("키보드");
+      await p.locator("#shell-task-search").dispatchEvent("keydown", { key: "Enter", isComposing: true, bubbles: true });
+      assert.equal(await p.locator("#search-filter-panel").isVisible(), true);
+      await p.keyboard.press("Escape"); await fresh.close();
+    });
+    await check("검색 결과 안전한 문자열 출력·모바일 패널·얇은 포커스 대비", async () => {
+      const fresh = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" }), p = await fresh.newPage();
+      await p.goto(url + "/tasks.html"); await p.evaluate(() => {
+        for (let i = 0; i < 12; i++) TeamStore.addTask({ title: "긴 검색 결과 확인 " + i });
+        TeamStore.addTask({ title: '<img src=x onerror="window.searchInjection=true">' });
+      }); await p.reload(); await p.locator("#shell-task-search").fill("<img");
+      assert.equal(await p.locator("#search-results img").count(), 0); assert.equal(await p.evaluate(() => window.searchInjection), undefined);
+      await p.locator("#shell-task-search").fill("긴 검색");
+      const rect = await p.locator("#search-filter-panel").boundingBox(); assert(rect.x >= 0 && rect.x + rect.width <= 390 && rect.y + rect.height <= 844);
+      assert.equal(await p.locator(".search-result-button").count(), 12);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await p.locator("#shell-task-search").press("ArrowUp"); await p.keyboard.press("Enter");
+      const target = await p.locator(".is-search-target").boundingBox();
+      assert(target.y >= 0 && target.y + target.height <= 844);
+      await p.locator("#new-task").click();
+      const color = await p.locator("#task-title").evaluate(el => getComputedStyle(el).outlineColor);
+      const luminance = rgb => {
+        const c = rgb.map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+        return c[0] * .2126 + c[1] * .7152 + c[2] * .0722;
+      };
+      const ink = color.match(/\d+/g).map(Number);
+      assert((luminance([247, 245, 242]) + .05) / (luminance(ink) + .05) >= 3);
       await fresh.close();
     });
     assert.deepEqual(errors, []);

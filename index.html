@@ -58,10 +58,10 @@
         <div id="dashboard-calendar" class="mini-calendar"></div>
         <p id="calendar-note" class="widget-note"></p>
       </section>
-      <section class="card widget nearest-widget" aria-labelledby="nearest-heading">
+      <section class="card widget nearest-widget" aria-labelledby="nearest-heading" aria-describedby="nearest-description">
         <header class="widget-heading"><h2 id="nearest-heading">내 할 일 <span id="nearest-count"></span></h2></header>
         <ul id="nearest-tasks" class="widget-list"></ul>
-        <p class="sr-only">프로젝트 전체 · 마감일 순 5개</p>
+        <p id="nearest-description" class="sr-only">프로젝트 전체 · 마감일 순 5개</p>
       </section>
       <section class="card widget imminent-widget" aria-labelledby="imminent-heading">
         <header class="widget-heading"><h2 id="imminent-heading">마감 임박</h2></header>
@@ -82,13 +82,6 @@
           <p id="progress-note" class="widget-note"></p>
         </div>
       </section>
-      <aside class="dashboard-meta" aria-label="대시보드 안내">
-        <p class="dashboard-note">내 할 일은 프로젝트 전체 업무 중 마감일 순 5개를 표시합니다.</p>
-        <details class="dashboard-ownership">
-          <summary>담당과 구현 범위 · A · 이해담</summary>
-          <p>진행률, 마감 임박 업무, 팀원별 현황</p>
-        </details>
-      </aside>
     </div>
   </main>
   <footer class="site-footer sr-only">팀플 관리 웹 · 이 브라우저에 저장된 데이터를 읽기 전용으로 표시합니다.</footer>
