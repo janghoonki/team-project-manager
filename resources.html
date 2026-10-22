@@ -6,13 +6,15 @@
   <title>자료실 | 팀플 관리 웹</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" href="assets/css/common.css">
+  <link rel="stylesheet" href="assets/css/records.css">
   <link rel="stylesheet" href="assets/css/resources.css">
   <script src="assets/js/sample-data.js" defer></script>
   <script src="assets/js/store.js" defer></script>
   <script src="assets/js/app-shell.js" defer></script>
+  <script src="assets/js/records-ui.js" defer></script>
   <script src="assets/js/resources.js" defer></script>
 </head>
-<body class="page-resources">
+<body class="page-resources records-page">
   <a class="skip-link" href="#main-content">본문 바로가기</a>
   <div class="app-shell">
   <aside class="site-header" aria-label="프로젝트 메뉴">
@@ -41,21 +43,161 @@
     <a class="shell-new-task" href="tasks.html?action=new"><span class="shell-plus" aria-hidden="true">+</span>새 할 일</a>
   </header>
   <main id="main-content">
-    <p class="eyebrow sr-only">공통 구조 · 개발 시작 화면</p>
-    <h1 class="sr-only">자료실</h1>
-    <p class="lead placeholder-intro">프로젝트에 필요한 자료 링크를 정리하는 화면입니다.</p>
-    <section class="card" aria-labelledby="owner-heading">
-      <h2 id="owner-heading">담당과 구현 범위</h2>
-      <p class="owner">D · 임유정</p>
-      <p>자료 링크 등록·수정·삭제, 검색, 종류별 필터</p>
+    <header class="record-heading">
+      <div>
+        <p class="eyebrow">프로젝트 · 기록과 공유</p>
+        <h1>자료실</h1>
+        <p class="lead">프로젝트에 필요한 자료를 모으고, 함께 찾아보세요.</p>
+      </div>
+      <button type="button" id="new-record" class="record-primary">
+        <span aria-hidden="true">＋</span>자료 등록</button>
+    </header>
+    <noscript>
+      <p class="record-message is-error">이 화면을 사용하려면 JavaScript를 켜 주세요.</p>
+    </noscript>
+    <p id="records-message" class="record-message" role="status" aria-live="polite" tabindex="-1" hidden>
+    </p>
+    <button type="button" id="records-retry" class="record-secondary" hidden>저장 데이터 다시 읽기</button>
+    <dl class="record-summary">
+      <div class="record-stat">
+        <dt>전체 자료</dt>
+        <dd id="resources-total">0<span>개</span>
+        </dd>
+      </div>
+      <div class="record-stat">
+        <dt>문서 · 발표 자료</dt>
+        <dd id="resources-documents">0<span>개</span>
+        </dd>
+      </div>
+      <div class="record-stat">
+        <dt>업무 · 회의 연결</dt>
+        <dd id="resources-linked">0<span>개</span>
+        </dd>
+      </div>
+    </dl>
+    <div id="resource-categories" class="resource-categories" role="group" aria-label="자료 종류">
+    </div>
+    <div id="resource-context" class="resource-context" hidden>
+    </div>
+    <div class="record-toolbar">
+      <div class="record-search">
+        <span data-record-icon="search">
+        </span>
+        <label class="sr-only" for="records-search">제목, 설명 또는 링크 검색</label>
+        <input id="records-search" type="search" maxlength="2000" placeholder="제목, 설명 또는 링크 검색" autocomplete="off">
+      </div>
+      <label class="sr-only" for="records-author">등록자 필터</label>
+      <select id="records-author" name="records-author">
+        <option value="">전체 등록자</option>
+      </select>
+      <label class="sr-only" for="records-sort">정렬</label>
+      <select id="records-sort" name="records-sort">
+        <option value="created">최근 등록순</option>
+        <option value="updated">최근 수정순</option>
+        <option value="title">이름순</option>
+      </select>
+      <button id="records-reset" class="record-text-button" type="button">조건 초기화</button>
+    </div>
+    <section aria-labelledby="records-list-heading">
+      <div class="record-list-heading">
+        <h2 id="records-list-heading">공유 자료</h2>
+        <span id="records-count" class="record-count" role="status" aria-live="polite">
+        </span>
+      </div>
+      <div id="resources-list" class="resources-grid">
+      </div>
+      <section id="records-empty" class="record-empty" hidden>
+        <span data-record-icon="folder">
+        </span>
+        <h3>아직 등록한 자료가 없어요</h3>
+        <p>팀에 필요한 문서와 참고 링크를 한곳에 모아 보세요.</p>
+        <button id="empty-new" class="record-primary" type="button">첫 자료 등록</button>
+      </section>
+      <section id="records-no-results" class="record-empty" hidden>
+        <span data-record-icon="search">
+        </span>
+        <h3>조건에 맞는 자료가 없어요</h3>
+        <p>검색어와 필터를 바꾸거나 조건을 초기화해 보세요.</p>
+        <button id="empty-reset" class="record-secondary" type="button">조건 초기화</button>
+      </section>
     </section>
-    <section class="card work-area" id="resources-content" aria-labelledby="work-heading">
-      <h2 id="work-heading">구현할 영역</h2>
-      <!-- 담당자가 이 영역에 화면과 인터랙션을 구현합니다. -->
-      <p>공통 폴더가 준비되었습니다. 실제 기능은 다음 단계에서 구현합니다.</p>
-    </section>
+    <p class="record-note">파일의 공유 링크를 등록하세요. 외부 링크는 새 탭에서 열립니다. 자료 목록은 이 브라우저에 저장됩니다.</p>
+    <dialog id="resource-dialog" class="record-dialog" aria-modal="true" aria-labelledby="resource-dialog-heading">
+      <header class="record-dialog-header">
+        <h2 id="resource-dialog-heading">새 자료</h2>
+        <button class="record-close" type="button" data-close aria-label="닫기">×</button>
+      </header>
+      <form id="resource-dialog-form" novalidate>
+        <fieldset class="record-fields" id="resource-dialog-fields">
+          <legend class="sr-only">새 자료 정보</legend>
+          <div class="record-form-body">
+            <div class="record-field">
+              <label for="resource-title">자료 제목 *</label>
+              <input id="resource-title" name="resource-title" type="text" required maxlength="100" placeholder="예: 최종 발표 자료" autocomplete="off" autofocus>
+            </div>
+            <div class="record-field-row">
+              <div class="record-field">
+                <label for="resource-category">종류</label>
+                <select id="resource-category" name="resource-category">
+                  <option value="document">문서</option>
+                  <option value="slide">발표 자료</option>
+                  <option value="reference">참고 자료</option>
+                  <option value="repository">코드 저장소</option>
+                  <option value="other">기타</option>
+                </select>
+              </div>
+              <div class="record-field">
+                <label for="resource-author">등록자</label>
+                <select id="resource-author" name="resource-author">
+                  <option value="">미지정</option>
+                </select>
+              </div>
+            </div>
+            <div class="record-field">
+              <label for="resource-url">자료 링크 *</label>
+              <input id="resource-url" name="resource-url" type="url" required maxlength="2000" placeholder="https://...">
+              <small>공유 문서, 발표 파일, 참고 사이트 등의 http 또는 https 주소를 입력하세요.</small>
+            </div>
+            <div class="record-field">
+              <label for="resource-description">자료 설명</label>
+              <textarea id="resource-description" name="resource-description" rows="4" maxlength="2000" placeholder="어떤 자료인지 간단하게 소개해 주세요."></textarea>
+            </div>
+            <div class="record-field-row">
+              <div class="record-field">
+                <label for="resource-task">관련 할 일</label>
+                <select id="resource-task" name="resource-task">
+                  <option value="">업무 연결 안 함</option>
+                </select>
+              </div>
+              <div class="record-field">
+                <label for="resource-minute">관련 회의록</label>
+                <select id="resource-minute" name="resource-minute">
+                  <option value="">회의록 연결 안 함</option>
+                </select>
+              </div>
+            </div>
+            <p id="resource-dialog-error" class="record-message is-error" role="alert" tabindex="-1" hidden>
+            </p>
+          </div>
+          <footer class="record-dialog-footer">
+            <button type="button" class="record-secondary" data-close>취소</button>
+            <button id="resource-dialog-submit" class="record-primary" type="submit">자료 저장</button>
+          </footer>
+        </fieldset>
+      </form>
+    </dialog>
+    <dialog id="resource-detail" class="record-dialog" aria-modal="true" aria-labelledby="resource-detail-heading">
+      <header class="record-dialog-header">
+        <h2 id="resource-detail-heading">자료 상세</h2>
+        <button class="record-close" type="button" data-close aria-label="닫기">×</button>
+      </header>
+      <div id="resource-detail-body" class="record-detail-body">
+      </div>
+      <footer id="resource-detail-actions" class="record-dialog-footer">
+      </footer>
+    </dialog>
   </main>
-  <footer class="site-footer">프론트엔드 팀 프로젝트 · 현재는 공통 화면 틀만 준비된 상태입니다.</footer>
+  <footer class="site-footer">팀플 관리 웹 · 함께 기록하고, 함께 완성해요.</footer>
   </div>
 </body>
 </html>

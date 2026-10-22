@@ -6,13 +6,15 @@
   <title>회의록 | 팀플 관리 웹</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" href="assets/css/common.css">
+  <link rel="stylesheet" href="assets/css/records.css">
   <link rel="stylesheet" href="assets/css/minutes.css">
   <script src="assets/js/sample-data.js" defer></script>
   <script src="assets/js/store.js" defer></script>
   <script src="assets/js/app-shell.js" defer></script>
+  <script src="assets/js/records-ui.js" defer></script>
   <script src="assets/js/minutes.js" defer></script>
 </head>
-<body class="page-minutes">
+<body class="page-minutes records-page">
   <a class="skip-link" href="#main-content">본문 바로가기</a>
   <div class="app-shell">
   <aside class="site-header" aria-label="프로젝트 메뉴">
@@ -41,21 +43,208 @@
     <a class="shell-new-task" href="tasks.html?action=new"><span class="shell-plus" aria-hidden="true">+</span>새 할 일</a>
   </header>
   <main id="main-content">
-    <p class="eyebrow sr-only">공통 구조 · 개발 시작 화면</p>
-    <h1 class="sr-only">회의록</h1>
-    <p class="lead placeholder-intro">회의의 논의 내용과 결정 사항을 기록하는 화면입니다.</p>
-    <section class="card" aria-labelledby="owner-heading">
-      <h2 id="owner-heading">담당과 구현 범위</h2>
-      <p class="owner">D · 임유정</p>
-      <p>회의록 작성·수정·삭제, 참석자와 후속 업무 메모</p>
+    <header class="record-heading">
+      <div>
+        <p class="eyebrow">프로젝트 · 기록과 공유</p>
+        <h1>회의록</h1>
+        <p class="lead">함께 나눈 이야기, 결정한 일, 그리고 다음 할 일.</p>
+      </div>
+      <button type="button" id="new-record" class="record-primary">
+        <span aria-hidden="true">＋</span>회의록 작성</button>
+    </header>
+    <noscript>
+      <p class="record-message is-error">이 화면을 사용하려면 JavaScript를 켜 주세요.</p>
+    </noscript>
+    <p id="records-message" class="record-message" role="status" aria-live="polite" tabindex="-1" hidden>
+    </p>
+    <button type="button" id="records-retry" class="record-secondary" hidden>저장 데이터 다시 읽기</button>
+    <dl class="record-summary">
+      <div class="record-stat">
+        <dt>전체 회의록</dt>
+        <dd id="minutes-total">0<span>개</span>
+        </dd>
+      </div>
+      <div class="record-stat">
+        <dt>이번 달 회의</dt>
+        <dd id="minutes-month">0<span>개</span>
+        </dd>
+      </div>
+      <div class="record-stat">
+        <dt>후속 업무 완료</dt>
+        <dd id="minutes-tasks">0<span>개</span>
+        </dd>
+      </div>
+    </dl>
+    <div class="record-toolbar">
+      <div class="record-search">
+        <span data-record-icon="search">
+        </span>
+        <label class="sr-only" for="records-search">제목 또는 회의 내용 검색</label>
+        <input id="records-search" type="search" maxlength="2000" placeholder="제목 또는 회의 내용 검색" autocomplete="off">
+      </div>
+      <label class="sr-only" for="records-author">작성자 필터</label>
+      <select id="records-author" name="records-author">
+        <option value="">전체 작성자</option>
+      </select>
+      <label class="sr-only" for="records-sort">정렬</label>
+      <select id="records-sort" name="records-sort">
+        <option value="date-desc">회의일 최신순</option>
+        <option value="date-asc">회의일 오래된순</option>
+        <option value="updated">최근 수정순</option>
+      </select>
+    </div>
+    <div class="record-toolbar record-filters">
+      <label for="minutes-from">회의 시작일 <input id="minutes-from" name="minutes-from" type="date" min="0001-01-01" max="9999-12-31">
+      </label>
+      <label for="minutes-to">회의 종료일 <input id="minutes-to" name="minutes-to" type="date" min="0001-01-01" max="9999-12-31">
+      </label>
+      <button id="records-reset" class="record-text-button" type="button">조건 초기화</button>
+    </div>
+    <section aria-labelledby="records-list-heading">
+      <div class="record-list-heading">
+        <h2 id="records-list-heading">회의 기록</h2>
+        <span id="records-count" class="record-count" role="status" aria-live="polite">
+        </span>
+      </div>
+      <div id="minutes-list" class="minutes-list">
+      </div>
+      <section id="records-empty" class="record-empty" hidden>
+        <span data-record-icon="note">
+        </span>
+        <h3>아직 등록한 회의록이 없어요</h3>
+        <p>회의에서 나눈 이야기와 다음 할 일을 기록해 보세요.</p>
+        <button id="empty-new" class="record-primary" type="button">첫 회의록 작성</button>
+      </section>
+      <section id="records-no-results" class="record-empty" hidden>
+        <span data-record-icon="search">
+        </span>
+        <h3>조건에 맞는 회의록이 없어요</h3>
+        <p>검색어와 필터를 바꾸거나 조건을 초기화해 보세요.</p>
+        <button id="empty-reset" class="record-secondary" type="button">조건 초기화</button>
+      </section>
     </section>
-    <section class="card work-area" id="minutes-content" aria-labelledby="work-heading">
-      <h2 id="work-heading">구현할 영역</h2>
-      <!-- 담당자가 이 영역에 화면과 인터랙션을 구현합니다. -->
-      <p>공통 폴더가 준비되었습니다. 실제 기능은 다음 단계에서 구현합니다.</p>
-    </section>
+    <p class="record-note">이 브라우저에 저장됩니다. 다른 팀원의 기기와 자동 공유되지 않습니다.</p>
+    <dialog id="minute-dialog" class="record-dialog" aria-modal="true" aria-labelledby="minute-dialog-heading">
+      <header class="record-dialog-header">
+        <h2 id="minute-dialog-heading">새 회의록</h2>
+        <button class="record-close" type="button" data-close aria-label="닫기">×</button>
+      </header>
+      <form id="minute-dialog-form" novalidate>
+        <fieldset class="record-fields" id="minute-dialog-fields">
+          <legend class="sr-only">새 회의록 정보</legend>
+          <div class="record-form-body">
+            <div class="record-field">
+              <label for="minute-event">연결할 회의 일정</label>
+              <select id="minute-event" name="minute-event">
+                <option value="">일정 연결 안 함</option>
+              </select>
+              <small>일정을 선택하면 회의 제목과 날짜를 불러옵니다.</small>
+            </div>
+            <div class="record-field">
+              <label for="minute-title">회의 제목 *</label>
+              <input id="minute-title" name="minute-title" type="text" required maxlength="100" placeholder="예: 중간 점검 회의" autocomplete="off" autofocus>
+            </div>
+            <div class="record-field-row">
+              <div class="record-field">
+                <label for="minute-date">회의 날짜 *</label>
+                <input id="minute-date" name="minute-date" type="date" required min="0001-01-01" max="9999-12-31">
+              </div>
+              <div class="record-field">
+                <label for="minute-author">작성자</label>
+                <select id="minute-author" name="minute-author">
+                  <option value="">미지정</option>
+                </select>
+              </div>
+            </div>
+            <fieldset class="record-fields record-field">
+              <legend>참석자</legend>
+              <div id="minute-attendees" class="record-attendees">
+              </div>
+            </fieldset>
+            <div class="record-field">
+              <label for="minute-discussion">논의 내용 *</label>
+              <textarea id="minute-discussion" name="minute-discussion" required rows="4" maxlength="5000" placeholder="함께 논의한 내용을 적어 주세요."></textarea>
+            </div>
+            <div class="record-field">
+              <label for="minute-decisions">결정 사항</label>
+              <textarea id="minute-decisions" name="minute-decisions" rows="4" maxlength="5000" placeholder="합의하거나 결정한 내용을 정리해 주세요."></textarea>
+            </div>
+            <div class="record-field">
+              <label for="minute-followup">후속 업무 메모</label>
+              <textarea id="minute-followup" name="minute-followup" rows="4" maxlength="5000" placeholder="다음 회의까지 진행할 일을 적어 주세요."></textarea>
+              <small>저장 후 회의록 상세에서 담당자와 마감일을 정해 할 일로 등록할 수 있습니다.</small>
+            </div>
+            <p id="minute-dialog-error" class="record-message is-error" role="alert" tabindex="-1" hidden>
+            </p>
+          </div>
+          <footer class="record-dialog-footer">
+            <button type="button" class="record-secondary" data-close>취소</button>
+            <button id="minute-dialog-submit" class="record-primary" type="submit">회의록 저장</button>
+          </footer>
+        </fieldset>
+      </form>
+    </dialog>
+    <dialog id="minute-detail" class="record-dialog" aria-modal="true" aria-labelledby="minute-detail-heading">
+      <header class="record-dialog-header">
+        <h2 id="minute-detail-heading">회의록 상세</h2>
+        <button class="record-close" type="button" data-close aria-label="닫기">×</button>
+      </header>
+      <div id="minute-detail-body" class="record-detail-body">
+      </div>
+      <footer id="minute-detail-actions" class="record-dialog-footer">
+      </footer>
+    </dialog>
+    <dialog id="followup-dialog" class="record-dialog" aria-modal="true" aria-labelledby="followup-dialog-heading">
+      <header class="record-dialog-header">
+        <h2 id="followup-dialog-heading">후속 할 일 등록</h2>
+        <button class="record-close" type="button" data-close aria-label="닫기">×</button>
+      </header>
+      <form id="followup-dialog-form" novalidate>
+        <fieldset class="record-fields" id="followup-dialog-fields">
+          <legend class="sr-only">후속 할 일 등록 정보</legend>
+          <div class="record-form-body">
+            <p id="followup-source" class="record-form-hint">
+            </p>
+            <div class="record-field">
+              <label for="followup-title">할 일 제목 *</label>
+              <input id="followup-title" name="followup-title" type="text" required maxlength="100" autofocus>
+            </div>
+            <div class="record-field">
+              <label for="followup-description">상세 내용</label>
+              <textarea id="followup-description" name="followup-description" rows="4" maxlength="2000" placeholder=""></textarea>
+            </div>
+            <div class="record-field-row">
+              <div class="record-field">
+                <label for="followup-assignee">담당자</label>
+                <select id="followup-assignee" name="followup-assignee">
+                  <option value="">미지정</option>
+                </select>
+              </div>
+              <div class="record-field">
+                <label for="followup-date">마감일</label>
+                <input id="followup-date" name="followup-date" type="date" min="0001-01-01" max="9999-12-31">
+              </div>
+            </div>
+            <div class="record-field">
+              <label for="followup-priority">우선순위</label>
+              <select id="followup-priority" name="followup-priority">
+                <option value="low">낮음</option>
+                <option value="medium" selected>보통</option>
+                <option value="high">높음</option>
+              </select>
+            </div>
+            <p id="followup-dialog-error" class="record-message is-error" role="alert" tabindex="-1" hidden>
+            </p>
+          </div>
+          <footer class="record-dialog-footer">
+            <button type="button" class="record-secondary" data-close>취소</button>
+            <button id="followup-dialog-submit" class="record-primary" type="submit">할 일로 등록</button>
+          </footer>
+        </fieldset>
+      </form>
+    </dialog>
   </main>
-  <footer class="site-footer">프론트엔드 팀 프로젝트 · 현재는 공통 화면 틀만 준비된 상태입니다.</footer>
+  <footer class="site-footer">팀플 관리 웹 · 함께 기록하고, 함께 완성해요.</footer>
   </div>
 </body>
 </html>

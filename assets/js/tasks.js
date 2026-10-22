@@ -135,6 +135,7 @@
     $("form-hint").textContent = task ? "내용을 변경한 뒤 수정 저장을 누르세요. 진행 상태는 목록에서 변경할 수 있어요." :
       "제목은 필수입니다. 나머지는 나중에 정해도 괜찮아요.";
     submit.textContent = task ? "수정 저장" : "할 일 등록";
+    renderConnections(task, result.data);
     syncChips();
     $("modal-message").hidden = true; fields.disabled = false;
     baseline = JSON.stringify(readInput());
@@ -215,7 +216,20 @@
       (groupsRoot.querySelector(".task-check") || newTask).focus();
     } else notify("삭제는 저장했지만 목록을 다시 읽지 못했습니다. 저장 데이터 다시 읽기를 눌러 주세요.", true);
   }
-  function taskRow(task, members, reference) {
+  function renderConnections(task, state) {
+    const root = $("task-connections"); root.replaceChildren(); root.hidden = !task;
+    if (!task) return;
+    root.append(element("h3", "", "연결된 회의록과 자료"));
+    const addLink = (text, href, external = false) => {
+      const a = element("a", "task-connection-link", text); a.href = href;
+      if (external) { a.target = "_blank"; a.rel = "noopener noreferrer"; } root.append(a);
+    };
+    const minute = state.minutes.find(row => row.id === task.sourceMinuteId);
+    if (minute) addLink("출처 회의록 · " + minute.title, "minutes.html?id=" + encodeURIComponent(minute.id));
+    state.resources.filter(row => row.taskId === task.id).forEach(resource => addLink(resource.title + " ↗", resource.url, true));
+    addLink("＋ 이 할 일에 자료 연결", "resources.html?action=new&taskId=" + encodeURIComponent(task.id));
+  }
+  function taskRow(task, members, reference, state) {
     const row = element("div", "task-item task-grid" + (task.status === "done" ? " is-complete" : ""));
     row.setAttribute("role", "row"); row.dataset.taskId = task.id;
     const nameCell = element("div", "task-name-cell"); nameCell.setAttribute("role", "cell");
@@ -225,7 +239,17 @@
     const tick = element("span", "", "✓"); tick.setAttribute("aria-hidden", "true"); check.append(tick);
     check.addEventListener("click", () => changeStatus(task, task.status === "done" ? "todo" : "done", check));
     const title = element("span", "task-title", task.title); title.title = task.title;
-    nameCell.append(check, title);
+    const copy = element("div", "task-name-content"); copy.append(title);
+    const connections = element("div", "task-row-connections");
+    if (task.sourceMinuteId) {
+      const source = element("a", "", "회의록"); source.href = "minutes.html?id=" + encodeURIComponent(task.sourceMinuteId); connections.append(source);
+    }
+    const resourceCount = state.resources.filter(row => row.taskId === task.id).length;
+    if (resourceCount) {
+      const resources = element("a", "", "자료 " + resourceCount); resources.href = "resources.html?taskId=" + encodeURIComponent(task.id); connections.append(resources);
+    }
+    if (connections.childElementCount) copy.append(connections);
+    nameCell.append(check, copy);
     if (task.description) nameCell.append(element("span", "sr-only", "상세 내용: " + task.description));
     const dueCell = element("div", "task-due-cell"); dueCell.setAttribute("role", "cell");
     dueCell.dataset.column = "마감일";
@@ -305,7 +329,7 @@
         cell.setAttribute("role", "columnheader"); head.append(cell);
       }
       const body = element("div", "task-rows"); body.setAttribute("role", "rowgroup");
-      tasks.forEach(task => body.append(taskRow(task, members, reference)));
+      tasks.forEach(task => body.append(taskRow(task, members, reference, state)));
       table.append(head, body); card.append(table); fragment.append(card);
     }
     groupsRoot.replaceChildren(fragment);
@@ -427,4 +451,9 @@
   const query = new URLSearchParams(location.search);
   if (ready && query.has("q")) { search.value = query.get("q"); loadView(); }
   if (ready && (query.get("action") === "new" || location.hash === "#task-title")) openModal();
+  else if (ready && query.get("id")) {
+    const task = TeamStore.getTasks().data?.find(row => row.id === query.get("id"));
+    if (task) { jumpToTask(task.id); openModal(task.id); }
+    else notify("연결된 할 일을 찾을 수 없습니다. 삭제되었는지 확인해 주세요.", true);
+  }
 })();
