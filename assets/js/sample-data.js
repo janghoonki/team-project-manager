@@ -6,7 +6,7 @@
     const now = new Date().toISOString();
     const names = [["a", "이해담"], ["b", "장훈기"], ["c", "이지원"], ["d", "임유정"]];
     return {
-      schemaVersion: 2,
+      schemaVersion: 1,
       project: {
         id: "project-main", name: "팀플 관리 웹", description: "", deadline: null,
         createdAt: now, updatedAt: now

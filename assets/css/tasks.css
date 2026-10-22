@@ -1,10 +1,4 @@
 /* 할 일 목록 v3: 마감일별 표와 등록/수정 모달 */
-.page-tasks .task-name-content { min-width: 0; display: grid; gap: 3px; }
-.page-tasks .task-row-connections { display: flex; gap: 9px; flex-wrap: wrap; font-size: 10px; }
-.page-tasks .task-row-connections a { color: #76662c; text-underline-offset: 2px; }
-.page-tasks .task-connections { margin-top: 18px; padding: 13px; border: 1px solid #e5dec5; border-radius: 10px; background: #fbf5d9; }
-.page-tasks .task-connections h3 { margin: 0 0 7px; font-size: 12px; }
-.page-tasks .task-connection-link { display: block; margin-top: 6px; font-size: 11px; overflow-wrap: anywhere; text-underline-offset: 2px; }
 .page-tasks { --task-text: #292722; --task-muted: #6b655c; --task-border: #e5e1da; --task-accent: #f6d63d; --task-active: #fbf5d9; --task-input: #f3f2ef; }
 .page-tasks main { min-width: 0; }
 .page-tasks .top-bar { position: relative; z-index: 40; }
