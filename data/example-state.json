@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "project": {
     "id": "project-main",
     "name": "팀플 관리 웹",
@@ -47,7 +47,7 @@
       "dueDate": "2026-10-20",
       "priority": "medium",
       "status": "todo",
-      "sourceMinuteId": "minute-example-001",
+      "sourceMinuteId": null,
       "createdAt": "2026-09-29T00:00:00.000Z",
       "updatedAt": "2026-09-29T00:00:00.000Z"
     }
@@ -69,8 +69,8 @@
   "minutes": [
     {
       "id": "minute-example-001",
-      "title": "[예시] 화면 설계 회의",
-      "date": "2026-10-15",
+      "title": "[예시] 공통 구조 논의",
+      "date": "2026-09-29",
       "attendeeIds": [
         "member-a",
         "member-b",
@@ -82,8 +82,7 @@
       "decisions": "실제 회의에서 합의한 내용으로 교체해야 합니다.",
       "followUpNotes": "예시 문서 검토",
       "createdAt": "2026-09-29T00:00:00.000Z",
-      "updatedAt": "2026-09-29T00:00:00.000Z",
-      "eventId": "event-example-001"
+      "updatedAt": "2026-09-29T00:00:00.000Z"
     }
   ],
   "resources": [
@@ -95,9 +94,7 @@
       "description": "실제 참고 자료로 교체할 자리입니다.",
       "authorId": "member-d",
       "createdAt": "2026-09-29T00:00:00.000Z",
-      "updatedAt": "2026-09-29T00:00:00.000Z",
-      "taskId": "task-example-001",
-      "minuteId": "minute-example-001"
+      "updatedAt": "2026-09-29T00:00:00.000Z"
     }
   ]
 }

@@ -31,13 +31,13 @@
 | 팀원 관리 | members, tasks | members |
 | 할 일 관리 | tasks, members | tasks |
 | 캘린더 | events, tasks, project | events |
-| 회의록 | minutes, members, events, tasks, resources | minutes, tasks(명시적 후속 업무 등록) |
-| 자료실 | resources, members, tasks, minutes | resources |
+| 회의록 | minutes, members | minutes |
+| 자료실 | resources, members | resources |
 
-D 구현안에 회의록에서 후속 할 일 만들기를 포함했습니다. D도 TeamStore.addTask를 사용하고 sourceMinuteId로 연결합니다. 일정·자료 연결은 v2 데이터 규칙과 docs/d-minutes-resources.md를 함께 검토합니다.
+회의록에서 후속 할 일 만들기는 선택 확장입니다. 도입하면 D도 공통 할 일 등록 함수를 사용하며, 데이터 규칙의 연결 필드를 따릅니다.
 
 ## 완료 여부
 공통 저장 함수와 B의 할 일 등록·목록 조회·상태 변경·내용 수정(저장·취소)·삭제(확인창)·담당자 및 상태 필터(조건 초기화)를 구현했습니다.
-codex/organizo-shell 브랜치에 A 영역의 대시보드 5개 읽기 전용 위젯을 구현했습니다. main 통합 전 A의 별도 작업과 비교·조율해야 합니다. 팀원·캘린더 본체는 공통 레이아웃과 파일 자리까지 준비된 상태입니다. D의 회의록·자료실은 CRUD와 검색·필터·상호 연결을 구현했습니다. B 할 일에는 출처/자료 표시와 ID 진입, C 캘린더에는 회의록 연결 영역만 추가했습니다.
+codex/organizo-shell 브랜치에 A 영역의 대시보드 5개 읽기 전용 위젯을 구현했습니다. main 통합 전 A의 별도 작업과 비교·조율해야 합니다. 팀원·캘린더·회의록·자료실은 공통 레이아웃과 파일 자리까지 준비된 상태입니다.
 담당 페이지의 JS가 주석만 있는 상태는 구현 완료가 아닙니다.
 팀원 계정 초대·수락과 저장소 복제는 사용자 확인에 따라 완료된 상태입니다. 공통 코드 업로드 후 기존 복제 폴더를 최신화합니다.

@@ -1,7 +1,7 @@
-# 데이터 규칙 v2 · D 연결 기능 통합안
+# 데이터 규칙 v1
 
 이 문서는 네 사람이 함께 사용할 구현 기준 초안입니다. 수행 가이드가 지정한 스키마가 아니라, 현재 프로젝트 범위에 맞춰 정한 설계입니다.
-**공통 저장 함수·할 일 관리·회의록·자료실을 구현했습니다.** v2는 제공된 화면 연결 요구사항을 반영한 D 구현안이며 팀 통합 시 B·C가 함께 검토합니다. 아래 규칙을 store.js에 적용했으며, 호출 방법은 [공통 함수 사용법](storage-api.md)을 참고하세요.
+**공통 저장 함수와 할 일 등록 화면을 구현했습니다.** 아래 규칙을 store.js에 적용했으며, 호출 방법은 [공통 함수 사용법](storage-api.md)을 참고하세요.
 
 ## 1. 저장 범위
 - 한 브라우저의 같은 origin(프로토콜·호스트·포트)에서 한 프로젝트를 관리합니다.
@@ -17,7 +17,7 @@
 ## 2. 전체 구조
 ```javascript
 {
-  schemaVersion: 2,
+  schemaVersion: 1,
   project: { /* 프로젝트 1개 */ },
   members: [],
   tasks: [],
@@ -61,7 +61,7 @@ ID는 `project-main`으로 고정합니다. 별도 projectId를 각 데이터에
 | description | string | "" | 최대 2,000자 |
 | deadline | string 또는 null | null | 최종 마감 날짜 |
 
-A가 대시보드에서 프로젝트 정보를 수정합니다. 프로젝트 삭제·여러 프로젝트 전환은 v2 범위에 없습니다.
+A가 대시보드에서 프로젝트 정보를 수정합니다. 프로젝트 삭제·여러 프로젝트 전환은 v1 범위에 없습니다.
 
 ## 5. 팀원: members
 | 필드 | 자료형 | 필수 / 기본값 | 규칙 |
@@ -97,7 +97,7 @@ GitHub 계정은 개발 역할 문서에서 관리하고 앱 로그인 정보로
 - low = 낮음, medium = 보통, high = 높음
 
 카드 위치·색상·필터 결과는 저장하지 않습니다. 상태와 우선순위에서 계산합니다.
-회의록에서 등록한 후속 업무는 sourceMinuteId에 해당 회의록 ID를 저장합니다. 일반 할 일은 null입니다.
+회의록 연결을 구현하기 전까지 sourceMinuteId는 null입니다.
 
 ## 7. 직접 등록 일정: events
 | 필드 | 자료형 | 필수 / 기본값 | 규칙 |
@@ -127,11 +127,10 @@ type 표시: meeting 회의 / presentation 발표 / deadline 제출 / other 기�
 | discussion | string | 필수 | 1~5,000자, 논의 내용 |
 | decisions | string | "" | 최대 5,000자, 결정 사항 |
 | followUpNotes | string | "" | 최대 5,000자, 후속 업무 메모 |
-| eventId | string 또는 null | null | 연결된 events.id, 화면에서는 회의 종류의 일정 선택 |
 
 작성자는 직접 선택하는 표시 정보이며 로그인 인증 정보가 아닙니다.
 후속 업무 메모를 입력했다고 자동으로 할 일이 생기지 않습니다.
-후속 할 일 만들기를 구현했습니다. 사용자가 명시적으로 등록하고 sourceMinuteId를 기록합니다.
+후속 할 일 만들기는 선택 기능입니다. 구현 시 사용자가 명시적으로 등록하고 sourceMinuteId를 기록합니다.
 이때 기존 tasks에서 sourceMinuteId로 연결 내역을 찾아 보여 줍니다. 별도 taskIds 배열을 회의록에 중복 저장하지 않습니다.
 중복 클릭으로 중복 등록되지 않도록 처리합니다.
 웹 회의록은 수업의 지정 HWP 양식 제출을 대체하지 않습니다.
@@ -144,8 +143,6 @@ type 표시: meeting 회의 / presentation 발표 / deadline 제출 / other 기�
 | url | string | 필수 | 허용 URL, 최대 2,000자 |
 | description | string | "" | 최대 2,000자 |
 | authorId | string 또는 null | null | 등록자 팀원 ID 또는 미지정 |
-| taskId | string 또는 null | null | 연결된 tasks.id |
-| minuteId | string 또는 null | null | 연결된 minutes.id |
 
 표시: document 문서 / slide 발표 자료 / reference 참고 자료 / repository 코드 저장소 / other 기타.
 파일 자체·비밀번호·토큰을 저장하지 않습니다. 링크의 공유 권한은 원래 서비스에서 관리합니다.
@@ -156,11 +153,8 @@ type 표시: meeting 회의 / presentation 발표 / deadline 제출 / other 기�
 - 연결은 이름이 아니라 ID로 합니다. 이름을 바꿔도 할 일 담당자가 유지되어야 합니다.
 - 팀원 삭제: tasks.assigneeId, minutes.attendeeIds·authorId, resources.authorId에서 참조 중이면 삭제를 막습니다.
 - 해당 팀원을 먼저 다른 팀원으로 변경하거나 미지정/참석자 제외로 수정한 뒤 삭제합니다.
-- 회의록 삭제: 연결된 할 일의 sourceMinuteId와 자료의 minuteId를 null로 바꾸고 회의록만 삭제합니다.
-- 할 일 삭제: 자료의 taskId를 null로 바꾸고 해당 할 일만 삭제합니다.
-- 직접 등록 일정 삭제: 회의록의 eventId를 null로 바꾸고 해당 일정만 삭제합니다.
-- 자료 삭제: 해당 자료만 삭제합니다. 원본 파일·업무·회의록은 유지합니다.
-- 삭제와 관련 참조 해제는 전체 상태를 한 번 저장하는 작업으로 처리합니다. 저장에 실패하면 모두 기존 상태를 유지합니다.
+- 회의록 삭제: 연결된 할 일은 유지하고 sourceMinuteId를 null로 바꿉니다. 이 연결 해제와 회의록 삭제를 한 저장 작업으로 처리합니다.
+- 할 일·직접 등록 일정·자료 삭제: 해당 항목만 삭제합니다.
 - 삭제로 다른 엔티티가 수정되면 그 엔티티의 updatedAt도 갱신합니다.
 - 사용자에게 삭제 의사를 확인한 다음 공통 저장 함수를 호출합니다.
 
@@ -179,7 +173,7 @@ type 표시: meeting 회의 / presentation 발표 / deadline 제출 / other 기�
 
 날짜만 있는 값을 new Date("YYYY-MM-DD")로 만든 뒤 현지 시각을 섞어 계산하지 않습니다.
 달력 날짜로 비교·계산하고 월말·연말·윤년 경계를 확인합니다.
-화면상의 검색어·선택 필터·달력 표시 월은 v2 공통 저장 데이터에 포함하지 않습니다.
+화면상의 검색어·선택 필터·달력 표시 월은 v1 공통 저장 데이터에 포함하지 않습니다.
 
 ## 12. store.js의 동작 기준
 1. getItem 결과가 null일 때만 초기 데이터 생성 대상으로 봅니다. 비어 있는 배열은 정상 데이터입니다.
@@ -201,12 +195,4 @@ type 표시: meeting 회의 / presentation 발표 / deadline 제출 / other 기�
 4. 저장된 기존 데이터가 있다면 변환 방법을 함께 만듭니다. 스키마 구조가 바뀌면 schemaVersion도 올립니다.
 5. 할 일 등록 → 대시보드 → 캘린더 → 새로고침 흐름을 다시 확인합니다.
 
-v2는 D의 연결 기능 구현안입니다. B·C와 공통 파일 변경을 함께 검토한 뒤 통합하며, 아직 구현하지 않은 A·C 개별 관리 기능은 완료로 표시하지 않습니다.
-
-## 14. v1 → v2 자동 변환
-1. 저장 키는 기존 `team-project-manager:state`를 유지합니다.
-2. v1 데이터를 v1의 필드·참조·시간 형식으로 먼저 검증합니다.
-3. 회의록에 `eventId: null`, 자료에 `taskId: null`, `minuteId: null`만 추가하고 schemaVersion을 2로 올립니다.
-4. ID·본문·기존 참조·createdAt·updatedAt과 다른 목록은 그대로 유지합니다.
-5. 변환된 전체 상태를 검증한 뒤 한 번 저장합니다. 쓰기에 실패하면 WRITE_FAILED를 반환하고 원래 문자열을 보존합니다. 손상·미지원 데이터는 초기화하지 않습니다.
-6. v2 저장 데이터를 예전 v1 store.js로 열면 지원하지 않는 버전으로 표시됩니다. 팀 통합 때 store.js·sample-data.js와 D 변경 파일을 함께 반영합니다.
+v1은 현재 구현 출발점입니다. 팀 검토 후 확정하며, 아직 구현하지 않은 기능을 완료로 표시하지 않습니다.
