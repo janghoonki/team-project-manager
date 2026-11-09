@@ -43,9 +43,17 @@
     <a class="shell-new-task" href="tasks.html?action=new"><span class="shell-plus" aria-hidden="true">+</span>새 할 일</a>
   </header>
   <main id="main-content">
-    <h1 class="sr-only">대시보드</h1>
-    <p class="sr-only">프로젝트 정보와 전체 진행 상황을 확인하는 화면입니다.</p>
+    <div class="dashboard-heading">
+      <div><p class="eyebrow">PROJECT OVERVIEW</p><h1>대시보드</h1><p class="lead" id="dashboard-project">프로젝트의 진행 상황을 한눈에 확인하세요.</p></div>
+      <div class="dashboard-date"><time id="dashboard-today"></time><span id="dashboard-deadline"></span></div>
+    </div>
     <p id="dashboard-message" class="dashboard-message" role="status" hidden></p>
+    <section class="dashboard-metrics" aria-label="주요 업무 현황">
+      <div class="metric"><span>전체 업무</span><strong id="metric-total">0</strong><small>등록된 모든 할 일</small></div>
+      <div class="metric"><span>진행 중</span><strong id="metric-doing">0</strong><small>현재 진행하는 업무</small></div>
+      <div class="metric"><span>완료</span><strong id="metric-done">0</strong><small>마무리한 업무</small></div>
+      <div class="metric metric-highlight"><span>마감 임박</span><strong id="metric-imminent">0</strong><small>오늘부터 3일 뒤까지 · 미완료</small></div>
+    </section>
     <div id="dashboard-content" class="dashboard-grid">
       <section class="card widget calendar-widget" aria-labelledby="month-heading">
         <header class="widget-heading">
@@ -59,7 +67,7 @@
         <p id="calendar-note" class="widget-note"></p>
       </section>
       <section class="card widget nearest-widget" aria-labelledby="nearest-heading" aria-describedby="nearest-description">
-        <header class="widget-heading"><h2 id="nearest-heading">내 할 일 <span id="nearest-count"></span></h2></header>
+        <header class="widget-heading"><h2 id="nearest-heading">마감순 업무 <span id="nearest-count"></span></h2><a class="widget-link" href="tasks.html">전체 보기</a></header>
         <ul id="nearest-tasks" class="widget-list"></ul>
         <p id="nearest-description" class="sr-only">프로젝트 전체 · 마감일 순 5개</p>
       </section>
@@ -69,7 +77,7 @@
         <p class="widget-note">오늘부터 3일 이내 · 미완료</p>
       </section>
       <section class="card widget members-widget" aria-labelledby="members-heading">
-        <header class="widget-heading"><h2 id="members-heading">팀원별 현황</h2></header>
+        <header class="widget-heading"><h2 id="members-heading">팀원별 현황</h2><a class="widget-link" href="members.html">팀원 관리</a></header>
         <ul id="dashboard-members" class="widget-list"></ul>
         <p class="widget-note">완료 / 전체 할 일</p>
       </section>
