@@ -45,7 +45,8 @@
     if (!tasks.length) { empty(list, compact ? "3일 이내 마감인 할 일이 없어요." : "아직 등록한 할 일이 없어요."); return; }
     tasks.forEach(task => {
       const row = node("li", compact ? "imminent-row" : "nearest-row");
-      const title = node("span", "widget-task-title", task.title); title.title = task.title;
+      const title = node("a", "widget-task-title", task.title); title.title = task.title;
+      title.href = "tasks.html?q=" + encodeURIComponent(task.title);
       if (task.status === "done") title.classList.add("is-done");
       const due = node(task.dueDate ? "time" : "span", "widget-due", dates.label(task.dueDate));
       if (task.dueDate) due.dateTime = task.dueDate;
@@ -61,6 +62,8 @@
   }
   function render() {
     const result = window.TeamStore?.getState(), message = $("dashboard-message");
+    $("dashboard-today").textContent = dates.today().replaceAll("-", ". ");
+    $("dashboard-today").dateTime = dates.today();
     message.hidden = !!result?.ok;
     if (!result?.ok) {
       state = null; message.textContent = result?.error || "저장 데이터를 읽을 수 없습니다."; calendar();
@@ -69,9 +72,16 @@
       }
       $("nearest-count").textContent = ""; $("progress-percent").textContent = "—";
       $("project-progress").removeAttribute("value"); $("project-progress").textContent = "조회 불가";
-      $("progress-note").textContent = "데이터를 확인한 후 다시 열어 주세요."; return;
+      $("progress-note").textContent = "데이터를 확인한 후 다시 열어 주세요.";
+      for (const id of ["total", "doing", "done", "imminent"]) $("metric-" + id).textContent = "—";
+      $("dashboard-project").textContent = "프로젝트 정보를 읽을 수 없어요.";
+      $("dashboard-deadline").textContent = ""; return;
     }
     state = result.data; const summary = data.summarize(state); calendar();
+    $("dashboard-project").textContent = state.project.name + " · 팀원 " + state.members.length + "명";
+    const deadline = state.project.deadline;
+    $("dashboard-deadline").textContent = deadline ? "최종 마감 " + deadline.replaceAll("-", ". ") : "최종 마감일 미정";
+    for (const [id, count] of [["total", summary.total], ["doing", summary.counts.doing], ["done", summary.counts.done], ["imminent", summary.imminent.length]]) $("metric-" + id).textContent = count;
     $("nearest-count").textContent = "(" + String(summary.nearest.length).padStart(2, "0") + ")";
     taskList($("nearest-tasks"), summary.nearest); taskList($("imminent-tasks"), summary.imminent, true);
     const members = $("dashboard-members"); members.replaceChildren();
