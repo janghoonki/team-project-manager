@@ -41,21 +41,38 @@
     <a class="shell-new-task" href="tasks.html?action=new"><span class="shell-plus" aria-hidden="true">+</span>새 할 일</a>
   </header>
   <main id="main-content">
-    <p class="eyebrow sr-only">공통 구조 · 개발 시작 화면</p>
-    <h1 class="sr-only">캘린더</h1>
-    <p class="lead placeholder-intro">직접 등록한 일정과 할 일 마감을 함께 확인하는 화면입니다.</p>
-    <section class="card" aria-labelledby="owner-heading">
-      <h2 id="owner-heading">담당과 구현 범위</h2>
-      <p class="owner">C · 이지원</p>
-      <p>월별 달력, 일정 등록·수정·삭제, 마감일 표시</p>
-    </section>
-    <section class="card work-area" id="calendar-content" aria-labelledby="work-heading">
-      <h2 id="work-heading">구현할 영역</h2>
-      <!-- 담당자가 이 영역에 화면과 인터랙션을 구현합니다. -->
-      <p>공통 폴더가 준비되었습니다. 실제 기능은 다음 단계에서 구현합니다.</p>
-    </section>
+    <div class="calendar-intro"><div><p class="eyebrow">TEAM CALENDAR</p><h1 class="sr-only">캘린더</h1><p class="calendar-heading" aria-hidden="true">캘린더</p><p class="lead">팀 일정과 업무 마감을 한곳에서 확인하세요.</p></div><button type="button" class="cal-button primary" id="add-event" disabled>＋ 일정 추가</button></div>
+    <p id="page-message" class="cal-message" role="status" aria-live="polite" tabindex="-1" hidden></p>
+    <button type="button" class="cal-button" id="retry-load" hidden>저장 데이터 다시 읽기</button>
+    <noscript><p>캘린더를 사용하려면 JavaScript를 켜 주세요.</p></noscript>
+    <section class="calendar-summary" aria-label="이번 달 일정 요약"><div><span>직접 등록 일정</span><strong id="event-count">—</strong></div><div><span>할 일 마감</span><strong id="task-count">—</strong></div><div><span>프로젝트 마감</span><strong id="project-deadline">—</strong></div></section>
+    <div class="calendar-layout">
+      <section class="calendar-board" aria-labelledby="month-title">
+        <div class="calendar-toolbar"><div class="month-navigation"><button type="button" class="cal-button icon-button" id="prev-month" aria-label="이전 달">‹</button><h2 id="month-title" aria-live="polite"></h2><button type="button" class="cal-button icon-button" id="next-month" aria-label="다음 달">›</button></div><button type="button" class="cal-button" id="go-today">오늘</button></div>
+        <div class="calendar-filters" role="group" aria-label="표시할 일정 종류"><button type="button" class="filter-chip" data-filter="all" aria-pressed="true">전체</button><button type="button" class="filter-chip" data-filter="event" aria-pressed="false"><i class="dot event-dot" aria-hidden="true"></i>직접 일정</button><button type="button" class="filter-chip" data-filter="task" aria-pressed="false"><i class="dot task-dot" aria-hidden="true"></i>할 일 마감</button><button type="button" class="filter-chip" data-filter="project" aria-pressed="false"><i class="dot project-dot" aria-hidden="true"></i>최종 마감</button></div>
+        <div class="calendar-weekdays" aria-hidden="true"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
+        <div id="calendar-days" class="calendar-days" role="group" aria-label="월별 날짜"></div>
+        <p class="calendar-tip">날짜를 선택하면 일정과 마감의 상세 내용을 볼 수 있어요.</p>
+      </section>
+      <aside class="day-panel" aria-labelledby="selected-title"><p class="eyebrow">SELECTED DAY</p><h2 id="selected-title"></h2><p id="selected-count" class="panel-caption"></p><div id="day-items"></div><button type="button" class="cal-button add-day" id="add-selected" disabled>＋ 이 날짜에 일정 추가</button><div class="panel-note"><strong>팀의 마감을 함께 확인해요</strong><p>할 일 마감은 할 일 관리에서 수정할 수 있습니다. 프로젝트 마감은 저장된 프로젝트 정보를 표시합니다.</p></div></aside>
+    </div>
+    <p class="storage-note">이 브라우저에 저장됩니다. 다른 기기와 자동으로 공유되지는 않습니다.</p>
   </main>
-  <footer class="site-footer">프론트엔드 팀 프로젝트 · 현재는 공통 화면 틀만 준비된 상태입니다.</footer>
+  <footer class="site-footer">팀플 관리 웹 · 캘린더 · 일정 등록·수정·삭제와 마감 표시</footer>
   </div>
+<dialog id="event-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-heading"><div><p class="eyebrow">TEAM SCHEDULE</p><h2 id="dialog-title">새 일정</h2></div><button type="button" class="cal-button icon-button" id="close-dialog" aria-label="닫기">×</button></div>
+    <form id="event-form"><p id="form-message" class="cal-message error" role="alert" hidden></p>
+      <fieldset id="event-fields"><legend class="visually-hidden">일정 정보</legend>
+        <div class="cal-field"><label for="event-title">제목 <span>*</span></label><input id="event-title" name="title" required maxlength="100" placeholder="예: 캘린더 화면 리뷰" autocomplete="off"></div>
+        <div class="cal-field-row"><div class="cal-field"><label for="event-date">날짜 <span>*</span></label><input id="event-date" name="date" type="date" min="0001-01-01" max="9999-12-31" required></div><div class="cal-field"><label for="event-time">시간</label><input id="event-time" name="time" type="time"><small>비워 두면 시간 미정</small></div></div>
+        <div class="cal-field-row"><div class="cal-field"><label for="event-type">일정 종류</label><select id="event-type" name="type"><option value="meeting">회의</option><option value="presentation">발표</option><option value="deadline">제출</option><option value="other">기타</option></select></div><div class="cal-field"><label for="event-location">장소</label><input id="event-location" name="location" maxlength="200" placeholder="예: 온라인 / 도서관"></div></div>
+        <div class="cal-field"><label for="event-url">관련 링크</label><input id="event-url" name="url" type="url" maxlength="2000" placeholder="https://"><small>http 또는 https 주소를 입력하세요.</small></div>
+        <div class="cal-field"><label for="event-description">설명</label><textarea id="event-description" name="description" rows="3" maxlength="2000" placeholder="준비할 내용이나 공유할 사항을 적어 주세요."></textarea></div>
+        <div class="dialog-actions"><button type="button" class="cal-button" id="cancel-event">취소</button><button type="submit" class="cal-button primary" id="save-event">일정 등록</button></div>
+      </fieldset>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title"><h2 id="delete-title">일정을 삭제할까요?</h2><p id="delete-description"></p><p class="panel-caption">삭제한 일정은 복구할 수 없습니다.</p><p id="delete-message" class="cal-message error" role="alert" hidden></p><div class="dialog-actions"><button type="button" class="cal-button" id="cancel-delete">취소</button><button type="button" class="cal-button danger" id="confirm-delete">삭제</button></div></dialog>
 </body>
 </html>
