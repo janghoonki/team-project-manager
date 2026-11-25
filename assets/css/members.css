@@ -1,4 +1,75 @@
-/* 담당: A · 이해담
- * 페이지 전용 스타일은 .page-members 아래에 작성합니다.
- * 공통 색상과 메뉴 스타일은 common.css를 사용합니다.
- */
+/* 담당: A · 이해담. 팀원 관리 화면에만 적용합니다. */
+.page-members .team-initials .initial-avatar { flex-shrink: 0; white-space: nowrap; font-size: 8px; }
+.page-members .members-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 23px; }
+.page-members .members-heading h1 { margin-bottom: 6px; }
+.page-members .members-heading .lead { margin: 0; }
+.page-members .member-primary, .page-members .member-secondary { border: 1px solid var(--color-ink); border-radius: 999px; padding: 9px 17px; cursor: pointer; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.page-members .member-primary { background: var(--color-accent); color: var(--color-ink); }
+.page-members .member-primary:hover { background: #edcb29; }
+.page-members .member-secondary { background: white; border-color: var(--color-border); color: var(--color-ink); }
+.page-members button:disabled { opacity: .5; cursor: not-allowed; }
+.page-members .members-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-bottom: 28px; }
+.page-members .members-metrics > div { padding: 18px 20px; border: 1px solid var(--color-border); border-radius: 16px; background: white; display: grid; gap: 5px; }
+.page-members .members-metrics span { font-size: 12px; color: var(--color-muted); }
+.page-members .members-metrics strong { font-size: 26px; font-weight: 600; }
+.page-members .members-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+.page-members .members-section-heading h2 { margin: 0; font-size: 15px; }
+.page-members .members-section-heading p { margin: 0; font-size: 11px; color: var(--color-muted); }
+.page-members .members-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.page-members .member-card { min-width: 0; background: white; border: 1px solid var(--color-border); border-radius: var(--radius); padding: 21px; }
+.page-members .member-card-heading { display: flex; gap: 12px; align-items: center; }
+.page-members .member-avatar { width: 42px; height: 42px; flex-shrink: 0; border-radius: 15px; background: var(--color-active); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.page-members .member-card:nth-child(2n) .member-avatar { background: #edeae3; }
+.page-members .member-identity { min-width: 0; flex: 1; }
+.page-members .member-identity h3 { font-size: 16px; margin: 0 0 2px; overflow-wrap: anywhere; }
+.page-members .member-role { font-size: 11px; color: var(--color-muted); margin: 0; overflow-wrap: anywhere; }
+.page-members .member-edit { flex-shrink: 0; padding: 5px 10px; border: 1px solid var(--color-border); background: white; border-radius: 8px; font-size: 11px; cursor: pointer; }
+.page-members .member-edit:hover { background: var(--color-input); }
+.page-members .member-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 22px 0 20px; padding-bottom: 17px; border-bottom: 1px solid var(--color-border); }
+.page-members .member-stats dt { font-size: 11px; color: var(--color-muted); }
+.page-members .member-stats dd { margin: 4px 0 0; font-size: 19px; font-weight: 600; }
+.page-members .member-progress-heading { display: flex; justify-content: space-between; font-size: 11px; }
+.page-members .member-progress-heading strong { font-size: 13px; }
+.page-members .member-progress { display: block; width: 100%; height: 7px; margin: 9px 0 19px; border: 0; border-radius: 99px; background: var(--color-input); overflow: hidden; accent-color: var(--color-accent); }
+.page-members .member-progress::-webkit-progress-bar { background: var(--color-input); }
+.page-members .member-progress::-webkit-progress-value { background: var(--color-accent); border-radius: 99px; }
+.page-members .member-progress::-moz-progress-bar { background: var(--color-accent); }
+.page-members .member-tasks { border-top: 1px solid var(--color-border); padding-top: 12px; }
+.page-members .member-tasks summary { cursor: pointer; font-size: 11px; color: var(--color-muted); }
+.page-members .member-task-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.page-members .member-task-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 8px; padding: 9px 0; border-top: 1px solid var(--color-border); }
+.page-members .member-task-title { overflow-wrap: anywhere; text-decoration: none; font-size: 12px; }
+.page-members .member-task-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.page-members .member-task-status { align-self: start; border-radius: 999px; padding: 2px 7px; font-size: 9px; white-space: nowrap; background: var(--color-input); }
+.page-members .member-task-status.is-doing { background: #fff1a1; }
+.page-members .member-task-status.is-done { background: #ece6c2; }
+.page-members .member-task-date { grid-column: 1 / -1; font-size: 10px; color: var(--color-muted); }
+.page-members .member-no-tasks, .page-members .members-note { font-size: 11px; color: var(--color-muted); }
+.page-members .members-note { margin: 20px 0 0; }
+.page-members .members-empty { text-align: center; padding: 35px; }
+.page-members .members-message { font-size: 12px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-active); }
+.page-members .members-message.is-error, .page-members .member-form-error { color: #9c2822; background: #fff0ee; }
+.page-members #member-dialog { width: min(440px,calc(100% - 32px)); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 25px; border: 1px solid var(--color-border); border-radius: 22px; color: var(--color-ink); box-shadow: 0 25px 90px #29272226; }
+.page-members #member-dialog::backdrop { background: #29272266; }
+.page-members .member-dialog-heading { display: flex; justify-content: space-between; align-items: start; gap: 15px; }
+.page-members .member-dialog-heading h2 { margin: 0; font-size: 21px; font-weight: 600; }
+.page-members .member-close { border: 0; border-radius: 6px; background: transparent; font-size: 25px; line-height: 1; padding: 4px 7px; cursor: pointer; }
+.page-members #member-dialog-description { margin: 14px 0 23px; font-size: 12px; color: var(--color-muted); }
+.page-members #member-form label { display: block; font-size: 12px; font-weight: 600; margin: 16px 0 7px; }
+.page-members #member-form input { width: 100%; border: 1px solid #d9d4ca; border-radius: 10px; padding: 11px 12px; background: white; color: var(--color-ink); font-size: 13px; }
+.page-members .member-form-hint { font-size: 11px; color: var(--color-muted); margin: 10px 0 0; }
+.page-members .member-form-error { padding: 10px; font-size: 12px; border-radius: 9px; }
+.page-members .member-dialog-actions { display: flex; justify-content: end; gap: 9px; margin-top: 26px; }
+@media (max-width: 1050px) and (min-width: 769px) { .page-members .members-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .page-members .members-heading { align-items: start; gap: 10px; }
+  .page-members .members-heading .lead { font-size: 11px; }
+  .page-members .members-metrics { gap: 7px; }
+  .page-members .members-metrics > div { padding: 12px 10px; }
+  .page-members .members-metrics span { font-size: 10px; }
+  .page-members .members-metrics strong { font-size: 22px; }
+  .page-members .members-section-heading { flex-direction: column; gap: 3px; }
+  .page-members .members-grid { grid-template-columns: 1fr; gap: 12px; }
+  .page-members .member-card { padding: 18px; }
+  .page-members .member-primary { padding-inline: 12px; }
+}

@@ -41,21 +41,37 @@
     <a class="shell-new-task" href="tasks.html?action=new"><span class="shell-plus" aria-hidden="true">+</span>새 할 일</a>
   </header>
   <main id="main-content">
-    <p class="eyebrow sr-only">공통 구조 · 개발 시작 화면</p>
-    <h1 class="sr-only">팀원 관리</h1>
-    <p class="lead placeholder-intro">팀원의 역할과 담당 업무를 확인하는 화면입니다.</p>
-    <section class="card" aria-labelledby="owner-heading">
-      <h2 id="owner-heading">담당과 구현 범위</h2>
-      <p class="owner">A · 이해담</p>
-      <p>팀원 등록·수정·삭제, 팀원별 진행률</p>
+    <div class="members-heading">
+      <div><p class="eyebrow">OUR TEAM</p><h1>팀원 관리</h1><p class="lead">함께하는 팀원과 각자의 진행 상황을 확인하세요.</p></div>
+      <button class="member-primary" id="add-member" type="button">+ 팀원 추가</button>
+    </div>
+    <p id="members-message" class="members-message" role="status" hidden></p>
+    <section class="members-metrics" aria-label="팀 현황">
+      <div><span>함께하는 팀원</span><strong id="member-count">0명</strong></div>
+      <div><span>담당자가 있는 업무</span><strong id="assigned-count">0개</strong></div>
+      <div><span>팀 전체 진행률</span><strong id="team-percent">0%</strong></div>
     </section>
-    <section class="card work-area" id="members-content" aria-labelledby="work-heading">
-      <h2 id="work-heading">구현할 영역</h2>
-      <!-- 담당자가 이 영역에 화면과 인터랙션을 구현합니다. -->
-      <p>공통 폴더가 준비되었습니다. 실제 기능은 다음 단계에서 구현합니다.</p>
+    <div class="members-section-heading"><h2>프로젝트 팀원</h2><p>진행률은 담당 업무 중 완료된 비율입니다.</p></div>
+    <section id="members-content" class="members-grid" aria-label="팀원 목록"></section>
+    <section id="members-empty" class="card members-empty" hidden>
+      <h2>아직 등록된 팀원이 없어요.</h2><p>위의 팀원 추가 버튼으로 함께할 팀원을 등록해 보세요.</p>
     </section>
+    <p class="members-note">업무 배정과 상태 변경은 <a href="tasks.html">할 일 관리</a>에서 할 수 있어요. 전체 진행률에는 담당자 미지정 업무도 포함됩니다.</p>
   </main>
-  <footer class="site-footer">프론트엔드 팀 프로젝트 · 현재는 공통 화면 틀만 준비된 상태입니다.</footer>
+  <footer class="site-footer">팀원 정보는 이 브라우저에 저장되며, 대시보드와 할 일 관리에서도 함께 사용합니다.</footer>
   </div>
+  <dialog id="member-dialog" aria-labelledby="member-dialog-title" aria-describedby="member-dialog-description">
+    <form id="member-form" novalidate>
+      <div class="member-dialog-heading"><div><p class="eyebrow">TEAM MEMBER</p><h2 id="member-dialog-title">팀원 추가</h2></div><button id="close-member-dialog" class="member-close" type="button" aria-label="팀원 입력창 닫기">×</button></div>
+      <p id="member-dialog-description">팀원의 이름과 프로젝트에서 맡은 역할을 입력하세요.</p>
+      <label for="member-name">이름 <span aria-hidden="true">*</span></label>
+      <input id="member-name" name="name" maxlength="30" autocomplete="off" required placeholder="예: 이해담" autofocus>
+      <label for="member-role">역할</label>
+      <input id="member-role" name="role" maxlength="80" autocomplete="off" placeholder="예: 대시보드 · 팀원 관리">
+      <p class="member-form-hint">이름은 필수이며, 역할은 나중에 수정할 수 있습니다.</p>
+      <p id="member-form-error" class="member-form-error" role="alert" hidden></p>
+      <div class="member-dialog-actions"><button id="cancel-member" class="member-secondary" type="button">취소</button><button id="save-member" class="member-primary" type="submit">팀원 추가</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

@@ -1,4 +1,24 @@
 /* 담당: A · 이해담. 대시보드 위젯 전용 스타일입니다. */
+.page-dashboard .initial-avatar { flex-shrink: 0; white-space: nowrap; font-size: 8px; }
+.page-dashboard .dashboard-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 22px; }
+.page-dashboard .dashboard-heading h1 { margin-bottom: 6px; }
+.page-dashboard .dashboard-heading .lead { margin: 0; overflow-wrap: anywhere; }
+.page-dashboard .dashboard-date { display: grid; gap: 4px; text-align: right; font-size: 12px; color: var(--color-muted); flex-shrink: 0; }
+.page-dashboard .dashboard-date time { color: var(--color-ink); font-weight: 600; }
+.page-dashboard .dashboard-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-bottom: 22px; }
+.page-dashboard .metric { display: grid; padding: 17px; border: 1px solid var(--color-border); border-radius: 16px; background: white; }
+.page-dashboard .metric > span { color: var(--color-muted); font-size: 12px; }
+.page-dashboard .metric strong { font-size: 30px; font-weight: 600; line-height: 1.5; }
+.page-dashboard .metric small { font-size: 10px; color: var(--color-muted); }
+.page-dashboard .metric-highlight { background: var(--color-active); }
+.page-dashboard .widget-link { font-size: 10px; color: var(--color-muted); white-space: nowrap; text-underline-offset: 3px; }
+.page-dashboard a.widget-task-title { text-decoration: none; }
+.page-dashboard a.widget-task-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 600px) {
+  .page-dashboard .dashboard-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .page-dashboard .dashboard-heading { align-items: start; }
+  .page-dashboard .dashboard-date { font-size: 10px; }
+}
 .page-dashboard .app-shell { grid-template-rows: 54px 1fr; }
 .page-dashboard .dashboard-grid { padding-top: 7px; display: grid; grid-template-columns: minmax(0,262fr) minmax(0,358fr) minmax(0,166fr); gap: 26px; align-items: start; }
 .page-dashboard .widget { padding: 0; margin: 0; min-width: 0; overflow: hidden; border-color: #eeece7; }

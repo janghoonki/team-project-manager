@@ -367,14 +367,14 @@ const server = http.createServer((request, response) => {
       assert.equal(await p.evaluate(key => localStorage.getItem(key), KEY), "{broken");
       await fresh.close();
     });
-    await check("6개 페이지 공통 셸·sr-only h1·검색 Enter 전달·등록 링크", async () => {
+    await check("6개 페이지 공통 셸·페이지 제목·검색 Enter 전달·등록 링크", async () => {
       const fresh = await browser.newContext(), p = await fresh.newPage();
       let commonNav;
       for (const file of ["index", "tasks", "members", "calendar", "minutes", "resources"]) {
         await p.goto(url + "/" + file + ".html");
         const nav = await p.locator(".site-nav").evaluate(el => [...el.children].map(a => [a.getAttribute("href"), a.textContent]));
         if (!commonNav) commonNav = nav; else assert.deepEqual(nav, commonNav);
-        assert.equal(await p.locator('h1.sr-only').count(), 1);
+        assert.equal(await p.getByRole('heading', { level: 1 }).count(), 1);
         assert.equal(await p.locator('a[aria-current="page"]').count(), 1);
         if (file === "tasks") continue;
         assert.equal(await p.locator("#shell-task-search").isEnabled(), true);
