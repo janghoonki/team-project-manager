@@ -194,6 +194,8 @@
     $("retry-load").hidden = result.ok;
     if (!result.ok) notify(result.error, true);
     render();
+    // 같은 탭에서도 회의록 연결 영역에 최신 저장 데이터를 전달합니다.
+    window.dispatchEvent(new CustomEvent("calendar:state-loaded", { detail: result }));
     return result.ok;
   }
   function openForm(item = null) {
