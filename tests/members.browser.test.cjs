@@ -109,7 +109,9 @@ const server = http.createServer((request, response) => {
       await page.locator('#next-month').click();await page.locator('#previous-month').click();
       assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),before);
       await page.locator('#imminent-tasks a').first().click();
-      assert.match(page.url(),/tasks\.html\?q=/);assert.equal(await page.locator('.task-item').count(),1);
+      await page.waitForURL(/tasks\.html\?q=/);
+      await page.locator('.task-item').first().waitFor({ state: 'visible' });
+      assert.equal(await page.locator('.task-item').count(),1);
     });
     await check('수정 후 다른 화면에서도 팀원 이름 변경 반영',async () => {
       await page.goto(base+'/members.html');await page.getByRole('button',{name:'이해담 정보 수정'}).click();

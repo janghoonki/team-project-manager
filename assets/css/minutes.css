@@ -1,4 +1,13 @@
-/* 담당: D · 임유정
- * 페이지 전용 스타일은 .page-minutes 아래에 작성합니다.
- * 공통 색상과 메뉴 스타일은 common.css를 사용합니다.
- */
+/* 담당: D · 임유정 */
+.page-minutes .minutes-list { display: grid; gap: 11px; }
+.page-minutes .minute-row { display: flex; align-items: flex-start; gap: 15px; width: 100%; min-width: 0; padding: 20px; border: 1px solid var(--color-border); border-radius: 15px; background: #fff; text-align: left; color: var(--color-ink); cursor: pointer; }
+.page-minutes .minute-row:hover { border-color: #b6ac8b; background: #fffef9; }
+.page-minutes .minute-symbol { display: inline-grid; place-items: center; flex: 0 0 39px; height: 43px; border: 1px solid #e5dec5; border-radius: 10px; background: #fbf5d9; }
+.page-minutes .minute-copy { flex: 1; min-width: 0; }
+.page-minutes .minute-title { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.page-minutes .minute-excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--color-muted); font-size: 11px; line-height: 1.8; }
+.page-minutes .minute-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; margin-top: 11px; color: var(--color-muted); font-size: 10px; }
+.page-minutes .minute-arrow { align-self: center; font-size: 22px; color: #999080; }
+.page-minutes .record-decision { padding: 16px 18px; border-left: 3px solid #d5b930; border-radius: 0 10px 10px 0; background: #fbf5d9; }
+.page-minutes .minute-related-count { background: var(--color-active); color: #64561a; }
+@media (max-width: 600px) { .page-minutes .minute-row { padding: 16px 13px; gap: 11px; } .page-minutes .minute-symbol { flex-basis: 32px; height: 37px; } }
